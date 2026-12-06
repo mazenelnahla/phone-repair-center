@@ -1,0 +1,1589 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: dark;
+  margin: 0;
+  width: 100%;
+  background-color: #18181c;
+
+  /* Layered Graphite Zinc scale for Dark Mode */
+  --color-slate-950: #18181c;
+  --color-slate-900: #222228;
+  --color-slate-800: #2c2c34;
+  --color-slate-700: #3a3a45;
+  --color-slate-600: #525260;
+  --color-slate-500: #717180;
+  --color-slate-400: #9e9eae;
+  --color-slate-300: #d1d1dc;
+  --color-slate-200: #e5e5ed;
+  --color-slate-100: #f4f4f8;
+  --color-slate-50: #fafafa;
+}
+
+@layer base {
+  * {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-shadow: none !important;
+  text-shadow: none !important;
+}
+
+html {
+  background-color: #18181c;
+}
+
+/* RTL Layout Rules for Arabic Language */
+html[dir="rtl"] body,
+html[dir="rtl"] .hall {
+  font-family: 'Cairo', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+}
+
+html,
+body,
+#root {
+  min-height: 100vh;
+  width: 100%;
+  background-color: #18181c;
+  font-family: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+}
+
+html.light {
+  color-scheme: light;
+  background-color: #f3f4f8;
+  background: #f3f4f8;
+}
+
+html.light,
+html.light body,
+html.light #root {
+  background-color: #f3f4f8;
+  color: #111827;
+}
+
+html.light body {
+  background: #f3f4f8;
+  color: #111827;
+}
+
+html.light h1,
+html.light h2,
+html.light h3,
+html.light h4,
+html.light h5,
+html.light h6 {
+  color: #0f172a;
+}
+
+input,
+select,
+textarea {
+  width: 100%;
+  border-radius: 0.75rem;
+}
+
+html.light input:not(.app-shell-bare-input),
+html.light textarea:not(.app-shell-bare-input),
+html.light select:not(.app-shell-bare-input) {
+  background-color: #ffffff !important;
+  border-color: #cbd5e1 !important;
+  color: #0f172a !important;
+}
+
+html.light input::placeholder,
+html.light textarea::placeholder {
+  color: #64748b;
+}
+
+/* Light Mode Automatic Overrides */
+html.light body,
+html.light .min-h-screen {
+  background: #f3f4f8 !important;
+}
+
+html.light header:not(.app-shell-header) {
+  background-color: rgba(255, 255, 255, 0.96) !important;
+  border-color: #dce0e8 !important;
+}
+
+html.dark aside:not(.app-shell-panel) {
+  background-color: #141418 !important;
+  border-color: rgba(255, 255, 255, 0.09) !important;
+}
+
+html.light aside:not(.app-shell-panel) {
+  background-color: #edeff4 !important;
+  border-color: #dce0e8 !important;
+}
+
+html.light nav:not(.app-shell-nav),
+html.light nav.md\:hidden {
+  background-color: rgba(255, 255, 255, 0.96) !important;
+  background: rgba(255, 255, 255, 0.96) !important;
+  border-color: #dce0e8 !important;
+}
+
+html.light nav:not(.app-shell-nav) a,
+html.light nav.md\:hidden a {
+  color: #4b5563 !important;
+}
+
+html.light nav:not(.app-shell-nav) a:hover,
+html.light nav.md\:hidden a:hover {
+  color: #111827 !important;
+}
+
+html.light nav:not(.app-shell-nav) a.text-slate-400,
+html.light nav.md\:hidden a.text-slate-400 {
+  color: #4f46e5 !important;
+}
+
+html.light table {
+  background-color: #ffffff !important;
+  color: #111827 !important;
+}
+
+html.light thead,
+html.light table thead tr,
+html.light table th {
+  background-color: #f8f9fc !important;
+  color: #374151 !important;
+  border-color: #e2e6ee !important;
+}
+
+html.light tbody tr,
+html.light table tbody tr {
+  background-color: #ffffff !important;
+  color: #111827 !important;
+  border-color: #eef0f5 !important;
+}
+
+html.light tbody tr:hover,
+html.light table tbody tr:hover {
+  background-color: #f6f7fb !important;
+}
+
+html.light .bg-slate-900,
+html.light .bg-slate-900\/95,
+html.light .bg-slate-900\/90,
+html.light .bg-slate-900\/80,
+html.light .bg-slate-900\/60,
+html.light .bg-slate-950\/80,
+html.light .bg-slate-950 {
+  background-color: #ffffff !important;
+}
+
+html.light .empty-station-card {
+  background-color: #ffffff !important;
+  border-color: #cbd5e1 !important;
+}
+
+html.light .empty-station-card p,
+html.light .empty-station-card span {
+  color: #0f172a !important;
+}
+
+
+html.light .bg-slate-900\/40 {
+  background-color: #f1f5f9 !important;
+  color: #0f172a !important;
+}
+
+html.light .bg-slate-900\/40 h1,
+html.light .bg-slate-900\/40 h2,
+html.light .bg-slate-900\/40 h3,
+html.light .bg-slate-900\/40 span,
+html.light .bg-slate-900\/40 p {
+  color: #0f172a !important;
+}
+
+html.light .bg-slate-800,
+html.light .bg-slate-800\/80,
+html.light .bg-slate-800\/60,
+html.light .bg-slate-800\/50,
+html.light .bg-slate-800\/40,
+html.light .bg-slate-700\/50,
+html.light .bg-slate-700\/60 {
+  background-color: #f8fafc !important;
+}
+
+html.light .border-white\/10,
+html.light .border-white\/20,
+html.light .border-white\/5 {
+  border-color: #e2e8f0 !important;
+}
+
+/* Stat Cards & Station Cards Light Mode Backgrounds */
+html.light .from-slate-950\/80,
+html.light .from-slate-950 {
+  background: #ffffff !important;
+  border-color: #dce0e8 !important;
+}
+
+html.light .from-teal-950\/80,
+html.light .from-teal-950 {
+  background: #f5f7ff !important;
+  border-color: #c7d2fe !important;
+}
+
+html.light .from-blue-950\/80,
+html.light .from-blue-950 {
+  background: #eff6ff !important;
+  border-color: #bfdbfe !important;
+}
+
+html.light .from-purple-950\/80,
+html.light .from-purple-950 {
+  background: #faf5ff !important;
+  border-color: #e9d5ff !important;
+}
+
+html.light .from-amber-950\/80,
+html.light .from-amber-950\/40,
+html.light .from-amber-950 {
+  background: #fffbeb !important;
+  border-color: #fde68a !important;
+}
+
+html.light .from-red-950\/80,
+html.light .from-red-950\/40,
+html.light .from-red-950 {
+  background: #fef2f2 !important;
+  border-color: #fca5a5 !important;
+}
+
+/* Light mode text contrast fixes */
+html.light .text-white,
+html.light h1.text-white,
+html.light h2.text-white,
+html.light h3.text-white,
+html.light h4.text-white,
+html.light p.text-white,
+html.light strong.text-white,
+html.light span.text-white:not(button *):not(a *),
+html.light div.text-white:not(button *):not(a *),
+html.light td.text-white,
+html.light th.text-white,
+html.light label.text-white {
+  color: #0f172a !important;
+}
+
+/* Preserve white text on colored action buttons & badges */
+html.light button.primary,
+html.light button.primary *,
+html.light a.primary,
+html.light a.primary *,
+html.light button.bg-slate-500,
+html.light button.bg-slate-500 *,
+html.light button.bg-slate-600 *,
+html.light button.bg-slate-700 *,
+html.light button.bg-slate-500,
+html.light button.bg-slate-500 *,
+html.light button.bg-slate-600 *,
+html.light button.bg-blue-500,
+html.light button.bg-blue-500 *,
+html.light button.bg-blue-600 *,
+html.light button.bg-indigo-500,
+html.light button.bg-indigo-500 *,
+html.light button.bg-indigo-600 *,
+html.light button.bg-violet-600,
+html.light button.bg-violet-600 *,
+html.light button.bg-purple-600,
+html.light button.bg-purple-600 *,
+html.light button.bg-teal-600,
+html.light button.bg-teal-600 *,
+html.light button.bg-sky-600,
+html.light button.bg-sky-600 *,
+html.light button.bg-cyan-600,
+html.light button.bg-cyan-600 *,
+html.light button.bg-red-500,
+html.light button.bg-red-500 *,
+html.light button.bg-red-600 *,
+html.light button.bg-red-600\/80,
+html.light button.bg-red-600\/80 *,
+html.light button.bg-red-600\/90,
+html.light button.bg-red-600\/90 *,
+html.light button.bg-red-700,
+html.light button.bg-red-700 *,
+html.light button.bg-rose-500,
+html.light button.bg-rose-500 *,
+html.light button.bg-rose-600 *,
+html.light button.bg-amber-500,
+html.light button.bg-amber-500 *,
+html.light button.bg-amber-600 *,
+html.light button.bg-amber-700 *,
+html.light .bg-slate-600,
+html.light .bg-slate-600 *,
+html.light .bg-slate-700,
+html.light .bg-slate-700 *,
+html.light .bg-slate-600,
+html.light .bg-slate-600 *,
+html.light .bg-blue-600,
+html.light .bg-blue-600 *,
+html.light .bg-indigo-600,
+html.light .bg-indigo-600 *,
+html.light .bg-red-600,
+html.light .bg-red-600 *,
+html.light button[class*="bg-gradient-to-r"],
+html.light button[class*="bg-gradient-to-r"] *,
+html.light button.bg-slate-600,
+html.light button.bg-slate-700,
+html.light button.bg-slate-600,
+html.light button.bg-blue-600,
+html.light button.bg-indigo-600,
+html.light button.bg-red-600,
+html.light button.bg-rose-600,
+html.light button.bg-amber-600,
+html.light button.bg-amber-700 {
+  color: #ffffff !important;
+}
+
+/* Light Mode Secondary/Ghost Button styling */
+html.light button.bg-slate-800,
+html.light button.bg-slate-800\/80,
+html.light .bg-slate-800,
+html.light .bg-slate-800\/80 {
+  background-color: #f1f5f9 !important;
+  color: #0f172a !important;
+  border-color: #cbd5e1 !important;
+}
+
+/* Ensure primary colored buttons always keep crisp white font in light mode */
+html.light button.bg-slate-500,
+html.light button.bg-slate-500 *,
+html.light button.bg-slate-600,
+html.light button.bg-slate-600 *,
+html.light button.bg-slate-700,
+html.light button.bg-slate-700 *,
+html.light button.bg-slate-600,
+html.light button.bg-slate-600 *,
+html.light button.bg-blue-600,
+html.light button.bg-blue-600 *,
+html.light button.bg-indigo-600,
+html.light button.bg-indigo-600 *,
+html.light button.bg-red-600,
+html.light button.bg-red-600 *,
+html.light button.bg-rose-600,
+html.light button.bg-rose-600 *,
+html.light button.primary,
+html.light button.primary *,
+html.light a.primary,
+html.light a.primary * {
+  color: #ffffff !important;
+}
+
+/* User Profile Picture Avatar Initial Letter Styling */
+.user-avatar-letter,
+html.light .user-avatar-letter,
+html.light a .user-avatar-letter,
+html.light a:hover .user-avatar-letter,
+html.light button .user-avatar-letter,
+html.light aside a:hover .user-avatar-letter,
+html.light aside button:hover .user-avatar-letter,
+html.light .hover\:bg-slate-800:hover .user-avatar-letter,
+html.light .hover\:bg-slate-700:hover .user-avatar-letter {
+  color: #ffffff !important;
+}
+
+html.light button.bg-slate-800:hover,
+html.light .hover\:bg-slate-800:hover,
+html.light .hover\:bg-slate-700:hover,
+html.light aside:not(.app-shell-panel) a:hover,
+html.light aside:not(.app-shell-panel) button:hover {
+  background-color: #e5e8f0 !important;
+  color: #111827 !important;
+}
+
+html.light .text-slate-300,
+html.light .text-slate-200 {
+  color: #374151 !important;
+}
+
+html.light .text-slate-400,
+html.light .text-slate-500 {
+  color: #6b7280 !important;
+}
+
+html.light .text-slate-100 {
+  color: #111827;
+}
+
+/* Light Mode Comprehensive Warning & Amber Palette Overrides */
+html.light .bg-amber-950\/40,
+html.light .bg-amber-950\/60,
+html.light .bg-amber-950\/80,
+html.light .bg-amber-950,
+html.light .light\:bg-amber-100\/90,
+html.light .light\:bg-amber-50\/90,
+html.light .light\:bg-amber-50 {
+  background-color: #fffbeb !important;
+  color: #78350f !important;
+  border-color: #fde68a !important;
+}
+
+html.light .bg-amber-500\/10,
+html.light .bg-amber-500\/15,
+html.light .bg-amber-500\/20,
+html.light .bg-amber-500\/30,
+html.light .bg-amber-500\/40,
+html.light .bg-amber-100 {
+  background-color: #fef3c7 !important;
+  color: #78350f !important;
+  border-color: #fcd34d !important;
+}
+
+html.light .bg-amber-500\/10 *,
+html.light .bg-amber-500\/15 *,
+html.light .bg-amber-500\/20 *,
+html.light .bg-amber-500\/30 *,
+html.light .bg-amber-500\/40 *,
+html.light .bg-amber-950\/40 *,
+html.light .bg-amber-950 * {
+  color: #78350f !important;
+}
+
+html.light .text-amber-600,
+html.light .text-amber-500,
+html.light .text-amber-400,
+html.light .text-amber-300,
+html.light .text-amber-200,
+html.light .text-amber-200\/80,
+html.light .text-yellow-600,
+html.light .text-yellow-500,
+html.light .text-yellow-400,
+html.light .text-yellow-300 {
+  color: #92400e !important;
+  /* Crisp dark amber/gold for high contrast on light warning backgrounds */
+}
+
+html.light .staff-dashboard-metric[data-tone="amber"] {
+  --metric-accent: #b45309;
+}
+
+/* Light Mode Neutral & Teal Pill High-Contrast Overrides */
+html.light .text-teal-400,
+html.light .text-teal-300 {
+  color: #4338ca !important;
+}
+
+html.light .bg-slate-500\/15,
+html.light .bg-slate-500\/20,
+html.light .bg-slate-500\/30 {
+  background-color: #eef0f6 !important;
+  color: #374151 !important;
+  border-color: #d5d9e4 !important;
+}
+
+html.light .bg-slate-500\/15 *,
+html.light .bg-slate-500\/20 *,
+html.light .bg-slate-500\/30 * {
+  color: #374151 !important;
+}
+
+html.light .bg-teal-500\/20,
+html.light .bg-teal-500\/30 {
+  background-color: #e0e7ff !important;
+  color: #3730a3 !important;
+  border-color: #c7d2fe !important;
+}
+
+html.light .bg-teal-500\/20 *,
+html.light .bg-teal-500\/30 * {
+  color: #3730a3 !important;
+}
+
+/* Light Mode Blue & Indigo High-Contrast Overrides */
+html.light .text-blue-400,
+html.light .text-blue-300,
+html.light .text-indigo-400,
+html.light .text-indigo-300 {
+  color: #1d4ed8 !important;
+  /* Deep blue/indigo for high contrast on light cards */
+}
+
+html.light .bg-blue-500\/20,
+html.light .bg-blue-500\/30,
+html.light .bg-indigo-500\/20,
+html.light .bg-indigo-500\/30 {
+  background-color: #dbeafe !important;
+  color: #1e40af !important;
+  border-color: #bfdbfe !important;
+}
+
+html.light .bg-blue-500\/20 *,
+html.light .bg-blue-500\/30 *,
+html.light .bg-indigo-500\/20 *,
+html.light .bg-indigo-500\/30 * {
+  color: #1e40af !important;
+}
+
+/* Light Mode Purple High-Contrast Overrides */
+html.light .text-purple-400,
+html.light .text-purple-300 {
+  color: #7e22ce !important;
+  /* Deep purple for crisp legibility */
+}
+
+html.light .bg-purple-500\/20,
+html.light .bg-purple-500\/30 {
+  background-color: #f3e8ff !important;
+  color: #6b21a8 !important;
+  border-color: #e9d5ff !important;
+}
+
+html.light .bg-purple-500\/20 *,
+html.light .bg-purple-500\/30 * {
+  color: #6b21a8 !important;
+}
+
+/* Light Mode Red & Overtime Extra-Time High-Contrast Overrides */
+html.light .bg-red-950\/40,
+html.light .bg-red-950\/60,
+html.light .bg-red-950\/80,
+html.light .bg-red-950,
+html.light .light\:bg-red-50\/90,
+html.light .light\:bg-red-50 {
+  background-color: #fef2f2 !important;
+  color: #7f1d1d !important;
+  border-color: #ac0000 !important;
+}
+
+html.light .text-red-400,
+html.light .text-red-400 *,
+html.light .text-red-300,
+html.light .text-red-200,
+html.light .text-red-500,
+html.light .text-red-500 *,
+html.light .text-red-600,
+html.light .text-red-600 * {
+  color: #dc2626 !important;
+}
+
+html.light .bg-red-500\/10,
+html.light .bg-red-500\/20,
+html.light .bg-red-500\/30,
+html.light .bg-red-500\/40,
+html.light .bg-red-100 {
+  background-color: #fee2e2 !important;
+  color: #991b1b !important;
+  border-color: #fca5a5 !important;
+}
+
+html.light .bg-red-500\/10 *,
+html.light .bg-red-500\/20 *,
+html.light .bg-red-500\/30 *,
+html.light .bg-red-500\/40 *,
+html.light .bg-red-950\/40 *,
+html.light .bg-red-950 * {
+  color: #991b1b !important;
+}
+
+/* Universal Light Mode Contrast Enforcement */
+html.light,
+html.light body,
+html.light #root {
+  color: #0f172a !important;
+}
+
+html.light .text-white:not(.bg-slate-600):not(.bg-slate-700):not(.bg-blue-600):not(.bg-indigo-500):not(.bg-indigo-600):not(.bg-indigo-700):not(.bg-red-600):not(.bg-rose-600):not(.bg-amber-600):not(.bg-amber-700):not(.primary):not(.avatar-circle):not(.user-avatar-letter),
+html.light h1.text-white,
+html.light h2.text-white,
+html.light h3.text-white,
+html.light h4.text-white,
+html.light h5.text-white,
+html.light h6.text-white,
+html.light p.text-white,
+html.light strong.text-white,
+html.light span.text-white:not(button *):not(a *):not([class*="bg-"]):not([class*="from-"]):not(.user-avatar-letter),
+html.light div.text-white:not(button *):not(a *):not([class*="bg-"]):not([class*="from-"]):not(.avatar-circle),
+html.light td.text-white,
+html.light th.text-white,
+html.light label.text-white {
+  color: #0f172a !important;
+}
+
+html.light input:not(.app-shell-bare-input),
+html.light select:not(.app-shell-bare-input),
+html.light textarea:not(.app-shell-bare-input) {
+  color: #0f172a !important;
+  background-color: #ffffff !important;
+}
+
+html.light input::placeholder,
+html.light textarea::placeholder {
+  color: #64748b !important;
+}
+
+/* Light Mode Labels & Form Titles */
+html.light .label,
+html.light label,
+html.light .field_label_large,
+html.light .field_label_small,
+html.light .view_label_large,
+html.light .view_label_small {
+  color: #0f172a !important;
+}
+
+/* Light Mode Borders, Inputs & Tables */
+html.light .border-slate-700,
+html.light .border-slate-600 {
+  border-color: #cbd5e1 !important;
+}
+
+html.light .bg-\[\#1F2020\] {
+  background-color: #ffffff !important;
+  border-color: #cbd5e1 !important;
+}
+
+html.light input.bg-slate-800,
+html.light input.border-slate-700,
+html.light textarea.bg-slate-800,
+html.light select.bg-slate-800 {
+  background-color: #ffffff !important;
+  border-color: #cbd5e1 !important;
+  color: #0f172a !important;
+}
+
+html.light tr:hover,
+html.light .hover\:bg-white\/5:hover {
+  background-color: #f1f5f9 !important;
+}
+
+html.light .divide-white\/5> :not([hidden])~ :not([hidden]),
+html.light .divide-white\/10> :not([hidden])~ :not([hidden]) {
+  border-color: #e2e8f0 !important;
+}
+
+html.light table thead,
+html.light table th {
+  background-color: #f6f4ef !important;
+  color: #44403c !important;
+  font-weight: 600 !important;
+  border-bottom: 1px solid #e6e1d9 !important;
+}
+
+html.light table td {
+  color: #1c1917 !important;
+}
+
+body {
+  @apply bg-slate-900 text-slate-100;
+  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow-x: hidden;
+  overscroll-behavior-y: none;
+}
+
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
+}
+
+/* Scrollbar styling */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: rgba(18, 17, 16, 0.4);
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(120, 113, 108, 0.55);
+  border-radius: 10px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(160, 152, 141, 0.75);
+}
+
+/* Typography */
+.Titleh1 {
+  @apply text-white text-center font-semibold text-4xl;
+}
+
+@layer base {
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    @apply font-semibold text-white tracking-tight;
+  }
+}
+
+/* Buttons */
+.btn-warning {
+  @apply bg-amber-500 text-white border-none hover:bg-amber-600 focus:bg-amber-600;
+}
+
+/* Utility classes */
+.container {
+  @apply mx-auto;
+}
+
+/* Card surface */
+.glass-effect {
+  @apply bg-slate-800/80 border border-white/15 rounded-xl;
+}
+
+.bg-login {
+  @apply bg-slate-900;
+}
+
+.gradient-text {
+  @apply text-blue-400;
+}
+
+/* Smooth animations */
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes slideIn {
+  from {
+    transform: translateX(-20px);
+    opacity: 0;
+  }
+
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+
+.animate-fade-in {
+  animation: fadeIn 0.3s ease-out;
+}
+
+.animate-slide-in {
+  animation: slideIn 0.3s ease-out;
+}
+
+/* Card styles */
+.card {
+  @apply bg-white/5 backdrop-blur-lg border border-white/10 rounded-xl shadow-xl;
+}
+
+.card-hover {
+  @apply transition-all duration-300 hover:bg-white/10 hover:border-white/20 hover:shadow-2xl;
+}
+
+/* Input styling */
+input,
+textarea,
+select {
+  @apply bg-white/5 border border-white/10 text-white placeholder-slate-400;
+}
+
+input:focus,
+input:focus-visible,
+textarea:focus,
+textarea:focus-visible,
+select:focus,
+select:focus-visible {
+  outline: none;
+  border-color: #6366f1 !important;
+}
+
+/* Button hover effects */
+button {
+  @apply transition-all duration-200;
+}
+
+button:active {
+  transform: scale(0.98);
+}
+
+.card {
+  @apply rounded-2xl bg-white shadow-sm border border-slate-200;
+  background-color: #ffffff;
+}
+
+.card-header {
+  @apply px-6 pt-5;
+}
+
+.card-title {
+  @apply text-lg font-semibold;
+}
+
+.card-description {
+  @apply text-sm text-slate-500;
+}
+
+.card-content {
+  @apply px-6 pb-6 pt-4 text-lg;
+}
+
+.buttonIcon {
+  @apply w-5 ml-2 inline;
+}
+
+.btn-outline {
+  @apply bg-white;
+}
+
+.btn-destructive {
+  @apply bg-red-600 text-white border-red-600 hover:bg-red-700;
+}
+
+.btn-sm {
+  @apply h-8 p-5;
+}
+
+.btn-lg {
+  @apply h-20 px-3;
+}
+
+.btn-mini {
+  padding: 10px;
+}
+
+.btn-lg:hover,
+.btn-lg:focus {
+  background-color: #000f63e3 !important;
+  color: whitesmoke;
+  /* Tailwind slate-600 */
+}
+
+.input {
+  @apply rounded-xl border border-slate-300 text-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-slate-200;
+  font-size: 0.9rem;
+  padding: 1rem;
+  color: #6b7280;
+}
+
+.field_label_large {
+  font-size: 1.5rem;
+  color: var(--shell-text);
+  font-weight: 600;
+}
+
+.field_label_small {
+  font-size: 1rem;
+  padding-bottom: 0;
+  color: var(--shell-text);
+}
+
+.view_label_large {
+  font-size: 22px;
+  color: var(--shell-text);
+  font-weight: 600;
+}
+
+.view_label_small {
+  font-size: 20px;
+  padding-bottom: 0;
+  color: var(--shell-text);
+}
+
+.label {
+  @apply text-white;
+  font-weight: 600;
+}
+
+.textarea {
+  @apply rounded-xl border border-slate-300 p-3 text-xl shadow-sm focus:outline-none focus:ring-2 focus:ring-slate-200;
+  color: #6b7280;
+}
+
+.select,
+select {
+  @apply rounded-xl border border-slate-300 shadow-sm focus:outline-none;
+  font-size: 0.875rem;
+  font-family: inherit;
+  appearance: none;
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  padding-inline-end: 2.25rem;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23918a80' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.75rem center;
+  background-size: 1rem 1rem;
+}
+
+html[dir="rtl"] select,
+[dir="rtl"] select {
+  background-position: left 0.75rem center;
+}
+
+html.light select {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23475569' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+}
+
+.homeHeadimg {
+  color: var(--shell-text);
+  font-size: 50px !important;
+  font-weight: 800;
+}
+
+.homeImage {
+  width: 35rem !important;
+}
+
+.table-view-card {
+  width: 100%;
+  table-layout: fixed;
+}
+
+th {
+  text-align: center !important;
+  font-weight: 600 !important;
+  background-color: #2c2c32 !important;
+  color: #e4e4e7 !important;
+  white-space: normal !important;
+}
+
+html.dark table {
+  background-color: #222226;
+}
+
+html.dark table tbody tr:hover {
+  background-color: rgba(255, 255, 255, 0.05) !important;
+}
+
+
+@media print {
+  th {
+    background-color: #cbd5e1 !important;
+    color: #000000 !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+}
+
+@media print {
+  @page {
+    size: portrait;
+    margin: 8mm;
+  }
+
+  body {
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #ffffff !important;
+    color: #000000 !important;
+    height: auto !important;
+  }
+
+  th {
+    background-color: #cbd5e1 !important;
+    color: #000000 !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  .min-h-screen {
+    min-height: auto !important;
+  }
+
+  /* Hide EVERYTHING by default */
+  body * {
+    display: none !important;
+  }
+
+  /* Re-show the print area and all its descendants */
+  #print-area,
+  #print-area * {
+    display: revert !important;
+  }
+
+  /* Force background colors/gradients and icons to render cleanly when printing */
+  #print-area * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  .no-print,
+  #print-area .no-print,
+  #print-area .no-print * {
+    display: none !important;
+  }
+
+  /* CRUCIAL: also re-show all ancestors so #print-area stays in the tree */
+  body *:has(#print-area) {
+    display: revert !important;
+  }
+
+  /* Clean white printable receipt layout */
+  #print-area {
+    position: absolute !important;
+    left: 0;
+    top: 0;
+    width: 100% !important;
+    max-width: 100% !important;
+    max-height: none !important;
+    overflow: visible !important;
+    margin: 0 !important;
+    padding: 12px !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+
+  #print-area div,
+  #print-area section,
+  #print-area span,
+  #print-area h2,
+  #print-area h4,
+  #print-area p,
+  #print-area strong {
+    background-color: transparent !important;
+    background-image: none !important;
+    color: #000000 !important;
+    border-color: #e2e8f0 !important;
+  }
+
+  .print-table {
+    width: 100% !important;
+    table-layout: auto !important;
+    border-collapse: collapse !important;
+  }
+
+  .print-table thead,
+  .print-table thead tr,
+  .print-table thead th {
+    display: table-header-group !important;
+    text-align: center !important;
+    font-weight: bold !important;
+    background-color: #adadad !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+    color: #000000 !important;
+    white-space: normal !important;
+  }
+
+  .print-table tfoot {
+    display: table-footer-group !important;
+  }
+
+  .print-table th,
+  .print-table td {
+    text-align: left !important;
+    border: 1px solid #ccc !important;
+    padding: 4px 6px !important;
+    word-break: keep-all !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    white-space: pre-wrap !important;
+    font-size: 12px !important;
+    /* ensure cells also use smaller font */
+  }
+}
+
+
+/* ============================================================================
+   GitLab-Inspired Enterprise App Shell Design System
+   Full-viewport locked frame, 10px gutters, subtle surface separation,
+   rounded inset workspace, and independently scrollable panels.
+   ============================================================================ */
+
+:root {
+  --shell-gutter: 10px;
+  --shell-radius: 12px;
+  --shell-topbar-h: 52px;
+  --shell-sidebar-w: 252px;
+  --shell-sidebar-collapsed-w: 56px;
+  --shell-context-w: 320px;
+
+  /* Dark mode surfaces (Layered Graphite Zinc + Crisp Indigo Accent) */
+  --shell-chrome: #111114;
+  --shell-workspace: #18181c;
+  --data-grid-header: #101016;
+  --data-grid-border: #3e3e4d;
+  --shell-context: #141418;
+  --shell-elevated: #222228;
+  --shell-border: rgba(255, 255, 255, 0.10);
+  --shell-border-subtle: rgba(255, 255, 255, 0.06);
+  --shell-hover: rgba(255, 255, 255, 0.06);
+  --shell-active-bg: rgba(99, 102, 241, 0.16);
+  --shell-active-text: #a5b4fc;
+  --shell-active-accent: #6366f1;
+  --shell-text: #f4f4f8;
+  --shell-text-secondary: #b8b8c6;
+  --shell-text-muted: #858596;
+  --shell-kbd-bg: rgba(255, 255, 255, 0.08);
+  --shell-kbd-border: rgba(255, 255, 255, 0.15);
+  --shell-scroll-thumb: rgba(255, 255, 255, 0.18);
+  --shell-scroll-thumb-hover: rgba(255, 255, 255, 0.32);
+}
+
+html.light {
+  /* Light mode surfaces (Cool Architectural Alabaster + Crisp White Cards + Royal Indigo Accent) */
+  --shell-chrome: #e8eaef;
+  --shell-workspace: #f3f4f8;
+  --data-grid-header: #e2e6ef;
+  --data-grid-border: #c9d0de;
+  --shell-context: #edeff4;
+  --shell-elevated: #ffffff;
+  --shell-border: #d8dce6;
+  --shell-border-subtle: #e5e8f0;
+  --shell-navigation-divider: #9ca6bb;
+  --shell-hover: rgba(17, 24, 39, 0.05);
+  --shell-active-bg: rgba(79, 70, 229, 0.10);
+  --shell-active-border: transparent;
+  --shell-active-text: #4338ca;
+  --shell-active-accent: #4f46e5;
+  --shell-text: #111827;
+  --shell-text-secondary: #374151;
+  --shell-text-muted: #6b7280;
+  --shell-kbd-bg: #e5e8f0;
+  --shell-kbd-border: #cfd4e0;
+  --shell-scroll-thumb: rgba(107, 114, 128, 0.28);
+  --shell-scroll-thumb-hover: rgba(107, 114, 128, 0.45);
+}
+
+.app-shell-chrome {
+  position: relative;
+  background:
+    radial-gradient(ellipse 80% 60% at 8% 0%, rgba(99, 102, 241, 0.28), transparent 65%),
+    radial-gradient(ellipse 65% 55% at 92% 6%, rgba(139, 92, 246, 0.22), transparent 62%),
+    radial-gradient(ellipse 75% 65% at 12% 96%, rgba(56, 189, 248, 0.15), transparent 65%),
+    radial-gradient(ellipse 60% 55% at 88% 92%, rgba(99, 102, 241, 0.16), transparent 62%),
+    linear-gradient(145deg, #101119 0%, #171926 50%, #11121a 100%);
+  color: var(--shell-text);
+}
+
+html.light .app-shell-chrome {
+  background:
+    radial-gradient(ellipse 80% 60% at 8% 0%, rgba(99, 102, 241, 0.22), transparent 65%),
+    radial-gradient(ellipse 65% 55% at 92% 6%, rgba(168, 85, 247, 0.16), transparent 62%),
+    radial-gradient(ellipse 75% 65% at 12% 96%, rgba(59, 130, 246, 0.14), transparent 65%),
+    radial-gradient(ellipse 60% 55% at 88% 92%, rgba(99, 102, 241, 0.14), transparent 62%),
+    linear-gradient(145deg, #e4e8f5 0%, #edf0fb 50%, #e5e9f6 100%);
+}
+
+.app-shell-header {
+  position: relative;
+  z-index: 40;
+  background: transparent;
+  color: var(--shell-text);
+}
+
+aside.app-shell-panel:not(.app-shell-drawer) {
+  border: 0;
+  border-radius: 0;
+}
+
+.app-shell-workspace {
+  background-color: var(--shell-workspace);
+  border-radius: var(--shell-radius);
+  color: var(--shell-text);
+}
+
+@media (max-width: 1023px) {
+  .app-shell-workspace {
+    border: 0;
+    border-radius: 0;
+  }
+}
+
+.app-shell-context {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  color: var(--shell-text);
+}
+
+.app-shell-drawer {
+  color: var(--shell-text);
+}
+
+.app-shell-mobile-nav {
+  padding-bottom: max(0.375rem, env(safe-area-inset-bottom));
+}
+
+.app-shell-mobile-link {
+  color: var(--shell-text-secondary);
+}
+
+.app-shell-mobile-link[aria-current="page"] {
+  background: var(--shell-active-bg);
+  color: var(--shell-active-text);
+}
+
+.app-shell-alert-popover {
+  position: fixed;
+  inset-inline-end: 0.5rem;
+  max-width: calc(100vw - 1rem);
+}
+
+@media (min-width: 640px) {
+  .app-shell-alert-popover {
+    position: absolute;
+    inset-inline-end: 0;
+  }
+}
+
+.app-shell-popover {
+  background: linear-gradient(
+    165deg,
+    rgba(32, 34, 48, 0.88) 0%,
+    rgba(22, 23, 34, 0.92) 100%
+  );
+  backdrop-filter: blur(24px) saturate(170%);
+  -webkit-backdrop-filter: blur(24px) saturate(170%);
+  border: 1px solid var(--shell-border);
+  color: var(--shell-text);
+}
+
+html.light .app-shell-popover {
+  background: linear-gradient(
+    165deg,
+    rgba(255, 255, 255, 0.90) 0%,
+    rgba(245, 247, 254, 0.94) 100%
+  );
+}
+
+.app-shell-btn {
+  color: var(--shell-text-secondary);
+  background-color: transparent;
+  border: 0;
+  outline: none;
+  box-shadow: none !important;
+}
+
+.app-shell-btn:hover {
+  background-color: var(--shell-hover);
+  color: var(--shell-text);
+  box-shadow: none !important;
+}
+
+.app-shell-btn:focus,
+.app-shell-btn:active {
+  outline: none;
+  box-shadow: none !important;
+}
+
+.app-shell-btn[data-active="true"] {
+  background-color: var(--shell-hover);
+  color: var(--shell-active-accent);
+  border: 0;
+  box-shadow: none !important;
+}
+
+.app-shell-nav-item {
+  position: relative;
+  color: var(--shell-text-secondary);
+  background-color: transparent;
+  border: 0;
+  outline: none;
+  box-shadow: none !important;
+}
+
+.app-shell-nav-item:hover {
+  background-color: var(--shell-hover);
+  color: var(--shell-text);
+}
+
+.app-shell-nav-item[aria-current="page"] {
+  background-color: var(--shell-active-bg);
+  background-color: color-mix(in srgb, var(--shell-active-accent) 20%, transparent);
+  color: var(--shell-active-text);
+  font-weight: 600;
+}
+
+.app-shell-nav-badge {
+  border-radius: 9999px;
+  background: var(--shell-active-bg);
+  color: var(--shell-active-text);
+  padding-inline: 0.375rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.app-shell-sign-out {
+  color: #fca5a5;
+}
+
+html.light .app-shell-sign-out {
+  color: #b91c1c;
+}
+
+.app-shell-header :is(button, a):focus-visible,
+.app-shell-nav :is(button, a):focus-visible,
+.app-shell-drawer button:focus-visible {
+  outline: 2px solid var(--shell-active-accent);
+  outline-offset: -2px;
+}
+
+.app-shell-bare-input {
+  background-color: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  color: var(--shell-text) !important;
+}
+
+.app-shell-divider {
+  border-color: var(--shell-border-subtle);
+}
+
+html.light .app-shell-navbar-divider {
+  background-color: var(--shell-navigation-divider);
+}
+
+html.light .app-shell-header .app-shell-divider,
+html.light .app-shell-sidebar-divider {
+  border-color: var(--shell-navigation-divider);
+}
+
+.app-shell-kbd {
+  background-color: var(--shell-kbd-bg);
+  border: 1px solid var(--shell-kbd-border);
+  color: var(--shell-text-muted);
+}
+
+.app-shell-search-trigger {
+  background-color: var(--shell-workspace);
+  border: 1px solid var(--shell-border);
+  color: var(--shell-text-muted);
+}
+
+.app-shell-search-trigger:hover {
+  border-color: var(--shell-active-accent);
+  color: var(--shell-text);
+}
+
+/* Subtle independent scrollbars inside App Shell panels */
+.shell-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: var(--shell-scroll-thumb) transparent;
+}
+
+.shell-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.shell-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.shell-scroll::-webkit-scrollbar-thumb {
+  background: var(--shell-scroll-thumb);
+  border-radius: 9999px;
+}
+
+.shell-scroll::-webkit-scrollbar-thumb:hover {
+  background: var(--shell-scroll-thumb-hover);
+}
+
+/* Print support: unlock viewport height so workspace prints completely */
+@media print {
+  .app-shell-chrome {
+    height: auto !important;
+    overflow: visible !important;
+    background: #ffffff !important;
+  }
+
+  .app-shell-header,
+  .app-shell-panel,
+  .app-shell-mobile-nav {
+    display: none !important;
+  }
+
+  .app-shell-workspace {
+    border: none !important;
+    border-radius: 0 !important;
+    overflow: visible !important;
+    height: auto !important;
+  }
+}
+
+/* Strict global no-shadow enforcement (covers Tailwind v4 shadow & ring variables) */
+*,
+*::before,
+*::after,
+html.light *,
+html.dark *,
+button,
+html.light button,
+html.dark button {
+  box-shadow: none !important;
+  text-shadow: none !important;
+  --tw-shadow: 0 0 #0000 !important;
+  --tw-inset-shadow: 0 0 #0000 !important;
+  --tw-ring-shadow: 0 0 #0000 !important;
+  --tw-ring-offset-shadow: 0 0 #0000 !important;
+  --tw-drop-shadow: initial !important;
+}
+
+/* ============================================================================
+   Staff Dashboard & Metric Cards (ported from Bowling Reservation)
+   ============================================================================ */
+.staff-dashboard-header,
+.staff-lanes-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background-color: transparent !important;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.staff-dashboard-header {
+  padding: 0 0 16px 0;
+  background-color: transparent !important;
+  border-bottom: 1px solid var(--staff-border);
+}
+
+.staff-dashboard-muted {
+  color: var(--staff-muted);
+}
+
+.staff-dashboard-metrics {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.staff-dashboard-metric,
+.staff-lane-idle {
+  background: var(--staff-surface);
+  border: 1px solid var(--staff-border);
+  border-radius: 14px;
+}
+
+.staff-dashboard-metric {
+  padding: 16px 18px;
+  border-top: 2px solid rgba(99, 102, 241, 0.45);
+}
+
+.staff-dashboard-metric[data-tone="emerald"],
+.staff-dashboard-metric[data-tone="slate"],
+.staff-dashboard-metric[data-tone="violet"],
+.staff-dashboard-metric[data-tone="blue"] {
+  --metric-accent: var(--shell-active-accent, #6366f1);
+}
+
+.staff-dashboard-metric[data-tone="amber"] {
+  --metric-accent: #f59e0b;
+  border-top-color: rgba(245, 158, 11, 0.45);
+}
+
+.staff-dashboard-metric[data-tone="red"] {
+  --metric-accent: #ef4444;
+  border-top-color: rgba(239, 68, 68, 0.45);
+}
+
+.staff-dashboard-metric dt {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--staff-label, var(--staff-muted));
+  font-size: 0.82rem;
+  font-weight: 650;
+}
+
+.staff-dashboard-metric dt svg {
+  color: var(--metric-accent, var(--shell-active-accent, #6366f1));
+  flex: none;
+}
+
+.staff-dashboard-metric dd {
+  margin: 6px 0 0;
+  font-size: clamp(1.1rem, 3.5cqi, 1.65rem);
+  font-weight: 750;
+  color: var(--shell-text);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.staff-lane-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+
+.staff-lanes-heading h2 {
+  border-inline-start: 3px solid var(--shell-active-accent, #6366f1);
+  padding-inline-start: 10px;
+}
+
+.staff-lane-idle {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 156px;
+  padding: 22px;
+  transition: border-color 0.15s ease;
+}
+
+.staff-lane-idle:hover {
+  border-color: rgba(99, 102, 241, 0.40);
+}
+
+.staff-active-indicator {
+  border-radius: 999px;
+  background: rgba(99, 102, 241, 0.15);
+  border: 1px solid rgba(99, 102, 241, 0.32);
+  color: #a5b4fc;
+  padding: 4px 11px;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+@container (min-width: 560px) {
+  .staff-lane-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@container (min-width: 660px) {
+  .staff-dashboard-metrics {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media screen {
+  .data-grid-viewport {
+    --data-grid-radius: 1rem;
+    border-radius: var(--data-grid-radius);
+    clip-path: inset(0 round var(--data-grid-radius));
+  }
+}
+
+.profile-settings {
+  container: profile-settings / inline-size;
+}
+
+.profile-settings-details {
+  container: profile-details / inline-size;
+}
+
+@container profile-settings (min-width: 48rem) {
+  .profile-settings-grid {
+    grid-template-columns: minmax(15rem, 1fr) minmax(0, 2fr);
+  }
+}
+
+@container profile-details (min-width: 29rem) {
+  .profile-settings-fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

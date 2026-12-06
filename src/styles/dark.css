@@ -1,0 +1,22 @@
+/* Dark theme styles */
+
+button.primary:hover:not(:disabled),
+button.bg-indigo-600:hover:not(:disabled),
+button.bg-indigo-500:hover:not(:disabled),
+aside button.bg-indigo-600:hover:not(:disabled),
+aside a.bg-indigo-600:hover {
+  background-color: #4338ca !important;
+}
+
+:root {
+  --staff-surface: #222228;
+  --staff-raised: #2c2c34;
+  --staff-border: rgba(255, 255, 255, 0.10);
+  --staff-muted: #9e9eae;
+  --staff-label: #d1d1dc;
+}
+
+.staff-dashboard {
+  container-type: inline-size;
+  color: #f4f4f8;
+}

@@ -1,0 +1,102 @@
+{
+  "name": "phone-repair-center",
+  "private": true,
+  "version": "0.0.2",
+  "main": "electron-main.cjs",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "server": "node server/index.js",
+    "dev:full": "npm run server & npm run dev",
+    "start": "npm run server & npm run dev",
+    "electron": "electron .",
+    "electron:dev": "npm run server & vite & wait-on http://localhost:5175 && electron .",
+    "electron:build": "npm run build && node scripts/build-windows.js",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@radix-ui/react-slot": "^1.2.3",
+    "bcryptjs": "^3.0.3",
+    "better-sqlite3": "13.2.0",
+    "class-variance-authority": "^0.7.1",
+    "clsx": "^1.2.1",
+    "cors": "^2.8.5",
+    "date-fns": "^3.6.0",
+    "dotenv": "^16.4.7",
+    "express": "^5.1.0",
+    "framer-motion": "^11.0.0",
+    "lucide-react": "^0.378.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "react-router-dom": "^7.9.1",
+    "tailwind-merge": "^3.3.1",
+    "uuid": "^14.0.1"
+  },
+  "devDependencies": {
+    "@types/better-sqlite3": "^7.6.13",
+    "@types/cors": "^2.8.19",
+    "@types/express": "^5.0.5",
+    "@types/node": "^20.4.1",
+    "@types/react": "^18.2.55",
+    "@types/react-dom": "^18.2.19",
+    "@types/react-router-dom": "^5.3.3",
+    "@types/uuid": "^10.0.0",
+    "@vitejs/plugin-react": "^5.0.1",
+    "autoprefixer": "^10.4.18",
+    "electron": "45.6.1",
+    "electron-builder": "26.18.0",
+    "postcss": "^8.4.38",
+    "tailwindcss": "^3.4.4",
+    "typescript": "^5.4.5",
+    "vite": "^7.1.12",
+    "wait-on": "^9.1.0"
+  },
+  "allowScripts": {
+    "electron-winstaller@5.4.0": true,
+    "esbuild@0.27.2": true,
+    "fsevents@2.3.3": true,
+    "better-sqlite3@13.2.0": false
+  },
+  "productName": "Phone Repair Center",
+  "build": {
+    "appId": "com.phonerepaircenter.service",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "dist/**/*",
+      "electron-main.cjs",
+      "electron-preload.cjs",
+      "server/**/*",
+      "!node_modules/better-sqlite3/prebuilds/{darwin-*,linux*,win32-arm64.node}"
+    ],
+    "asarUnpack": [
+      "**/better-sqlite3/prebuilds/win32-x64.node"
+    ],
+    "npmRebuild": false,
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "public/favicon.png",
+      "signExecutable": false
+    },
+    "nsis": {
+      "oneClick": false,
+      "createDesktopShortcut": true,
+      "artifactName": "Phone-Repair-Center-Setup-${version}-x64.${ext}",
+      "include": "scripts/installer.nsh",
+      "deleteAppDataOnUninstall": true
+    },
+    "toolsets": {
+      "nsis": "1.2.1"
+    }
+  },
+  "author": "Auto Spectra"
+}

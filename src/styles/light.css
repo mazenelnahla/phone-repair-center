@@ -1,0 +1,41 @@
+/* Light theme styles */
+
+html.light header.staff-dashboard-header {
+  background-color: transparent !important;
+  background: transparent !important;
+}
+
+html.light button.primary,
+html.light button.primary *,
+html.light .bg-indigo-600,
+html.light .bg-indigo-600 *,
+html.light .bg-indigo-500,
+html.light .bg-indigo-500 * {
+  color: #ffffff !important;
+}
+
+html.light button.primary:hover:not(:disabled),
+html.light button.bg-indigo-600:hover:not(:disabled),
+html.light button.bg-indigo-500:hover:not(:disabled),
+html.light aside button.bg-indigo-600:hover:not(:disabled),
+html.light aside a.bg-indigo-600:hover {
+  background-color: #4338ca !important;
+}
+
+.light {
+  --staff-surface: #ffffff;
+  --staff-raised: #f8f9fc;
+  --staff-border: #d8dce6;
+  --staff-muted: #6b7280;
+  --staff-label: #374151;
+}
+
+.light .staff-dashboard {
+  color: #111827;
+}
+
+.light .staff-active-indicator {
+  background: #e0e7ff;
+  border-color: #c7d2fe;
+  color: #3730a3;
+}
