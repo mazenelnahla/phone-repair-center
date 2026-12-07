@@ -40,3 +40,14 @@ This starter is intended for local use. Its staff screens reuse the source proje
 npm run build
 npx tsc --noEmit
 ```
+
+## Build the Windows installer
+
+On a 64-bit Windows machine with Node.js 24, open PowerShell in the repository root and run:
+
+```powershell
+npm ci
+npm run electron:build
+```
+
+The build compiles the web app and packages it with Electron as an x64 NSIS installer. The installer is saved to `release/Phone-Repair-Center-Setup-<version>-x64.exe`, where `<version>` comes from `package.json`. Double-click the generated `.exe` on Windows and follow the setup wizard.
