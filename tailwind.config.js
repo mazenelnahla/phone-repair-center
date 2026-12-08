@@ -1,4 +1,12 @@
+import colors from "tailwindcss/colors";
 import plugin from "tailwindcss/plugin";
+
+const indigo = Object.fromEntries(
+  Object.entries(colors.indigo).map(([shade, hex]) => {
+    const rgb = hex.slice(1).match(/.{2}/g).map(channel => parseInt(channel, 16));
+    return [shade, `rgb(var(--indigo-${shade}, ${rgb.join(" ")}) / <alpha-value>)`];
+  })
+);
 
 /** @type {import('tailwindcss').Config} */
 export default {
@@ -7,6 +15,7 @@ export default {
   theme: {
     extend: {
       colors: {
+        indigo,
         slate: {
           50: "#faf9f6",
           100: "#f5f3ee",

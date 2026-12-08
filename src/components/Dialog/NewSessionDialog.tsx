@@ -3,10 +3,13 @@ import { PlusCircle, X } from "lucide-react";
 import { createRecord } from "../../DataHandle/storage";
 import { loadStations, Station } from "../../DataHandle/Station";
 import { loadPhoneBrands } from "../../DataHandle/phoneBrands";
+import { parsePayment } from "../../lib/payment";
 import { useLanguage } from "../../context/LanguageContext";
 import Dialog, { DialogDescription, DialogHeader, DialogTitle } from "../ui/Dialog";
 import Field from "../ui/Field";
 import Label from "../ui/Label";
+
+const paymentDigits = /^[0-9٠-٩۰-۹]*$/;
 
 interface NewSessionDialogProps {
   open: boolean;
@@ -21,6 +24,7 @@ export default function NewSessionDialog({ open, onOpenChange, onSuccess }: NewS
   const [phoneBrands, setPhoneBrands] = useState<string[]>([]);
   const [brandLoadFailed, setBrandLoadFailed] = useState(false);
   const [models, setModels] = useState<Station[]>([]);
+  const [receivedAmount, setReceivedAmount] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
 
@@ -28,6 +32,7 @@ export default function NewSessionDialog({ open, onOpenChange, onSuccess }: NewS
     if (!open) return;
     let active = true;
     setBrand("Apple");
+    setReceivedAmount("");
     setPhoneBrands([]);
     setBrandLoadFailed(false);
     loadPhoneBrands().then((brands) => {
@@ -57,6 +62,13 @@ export default function NewSessionDialog({ open, onOpenChange, onSuccess }: NewS
       return;
     }
 
+    const received = text("received");
+    const paidPiastres = received ? parsePayment(received) : null;
+    if (!paymentDigits.test(received) || (received && paidPiastres === null)) {
+      setError(t("invalidWholePaymentAmount"));
+      return;
+    }
+
     setSubmitting(true);
     setError("");
     try {
@@ -69,7 +81,8 @@ export default function NewSessionDialog({ open, onOpenChange, onSuccess }: NewS
         stationName: text("model"),
         gameType: "",
         sessionNotes: text("issue"),
-        hourlyRate: text("estimate") || "0",
+        hourlyRate: "0",
+        paidPiastres,
         staffMember: localStorage.getItem("username") || "Staff",
         notes: text("notes"),
       });
@@ -127,7 +140,18 @@ export default function NewSessionDialog({ open, onOpenChange, onSuccess }: NewS
               <datalist id="phone-models">
                 {models.filter((model) => model.stationType === brand).map((model) => <option key={model.id} value={model.name} />)}
               </datalist>
-              <Field id="estimate" name="estimate" label={isAr ? "أجرة الإصلاح المقدرة (ج.م)" : "Estimated labor (EGP)"} type="number" min="0" step="0.01" />
+              <Field
+                id="received"
+                name="received"
+                label={t("receivedFromCustomer")}
+                inputMode="numeric"
+                dir="ltr"
+                value={receivedAmount}
+                onChange={(event) => {
+                  const amount = event.target.value;
+                  if (paymentDigits.test(amount)) setReceivedAmount(amount);
+                }}
+              />
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 rounded-xl border app-shell-divider p-4">
               <Field id="issue" name="issue" label={t("colIssue")} required />

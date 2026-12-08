@@ -107,7 +107,7 @@ export const DbUnlockModal: React.FC<DbUnlockModalProps> = ({ onUnlocked }) => {
             </button>
           </form>
 
-          <p className="text-xs text-slate-600 mt-6">
+          <p className="text-xs text-slate-600 dark:text-[var(--shell-text-muted)] mt-6">
             {t("appName")}
           </p>
         </div>

@@ -6,7 +6,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "server": "node server/index.js",
+    "server": "node --watch server/index.js",
     "dev:full": "npm run server & npm run dev",
     "start": "npm run server & npm run dev",
     "electron": "electron .",

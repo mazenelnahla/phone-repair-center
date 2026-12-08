@@ -11,6 +11,8 @@ export type SessionRecord = {
   sessionNotes: string;
   hourlyRate: string;
   endTime: string;
+  archivedAt?: string | null;
+  paidPiastres?: number | null;
   staffMember: string;
   notes: string;
   // Legacy aliases
@@ -59,6 +61,36 @@ export async function createRecord(record: Omit<SessionRecord, 'id'>): Promise<S
     console.error("[storage.createRecord] Failed:", err);
     throw err;
   }
+}
+
+export function isOpenRepair(record: SessionRecord): boolean {
+  return !(record.endTime || record.Date_out)?.trim();
+}
+
+export function isActiveRepair(record: SessionRecord): boolean {
+  return isOpenRepair(record) && !record.archivedAt;
+}
+
+export async function setRepairArchived(id: number, archived: boolean): Promise<SessionRecord> {
+  const response = await fetch(`${API_URL}/sessions/${id}/archive`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ archived }),
+  });
+  if (!response.ok) throw new Error("Could not update repair archive status");
+  cache = null;
+  return response.json();
+}
+
+export async function saveRepairPayment(id: number, paidPiastres: number): Promise<SessionRecord> {
+  const response = await fetch(`${API_URL}/sessions/${id}/payment`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ paidPiastres }),
+  });
+  if (!response.ok) throw new Error("Could not save amount paid");
+  cache = null;
+  return response.json();
 }
 
 export async function completePickup(id: number, labor: number, repairService: string, repairComment: string): Promise<void> {

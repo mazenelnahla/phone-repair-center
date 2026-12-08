@@ -23,7 +23,7 @@ router.post("/", (req, res) => {
     // If putting device under maintenance, close any active sessions for this station so it becomes idle
     if (itemStatus === "Under Maintenance" && deviceName) {
       db.prepare(
-        "UPDATE sessions SET endTime = ? WHERE stationName = ? AND (endTime IS NULL OR endTime = '' OR endTime = 'null')"
+        "UPDATE sessions SET endTime = ? WHERE stationName = ? AND archivedAt IS NULL AND (endTime IS NULL OR endTime = '' OR endTime = 'null')"
       ).run(now, deviceName);
     }
 

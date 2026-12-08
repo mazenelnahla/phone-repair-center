@@ -1,22 +1,79 @@
 /* Dark theme styles */
 
-button.primary:hover:not(:disabled),
-button.bg-indigo-600:hover:not(:disabled),
-button.bg-indigo-500:hover:not(:disabled),
-aside button.bg-indigo-600:hover:not(:disabled),
-aside a.bg-indigo-600:hover {
-  background-color: #4338ca !important;
+html.dark button:is(.primary, .bg-indigo-600, .bg-indigo-500):hover:not(:disabled),
+html.dark aside a.bg-indigo-600:hover {
+  background-color: rgb(var(--indigo-700)) !important;
 }
 
 :root {
   --staff-surface: #222228;
   --staff-raised: #2c2c34;
   --staff-border: rgba(255, 255, 255, 0.10);
-  --staff-muted: #9e9eae;
+  --staff-muted: #b3b3c2;
   --staff-label: #d1d1dc;
 }
 
 .staff-dashboard {
   container-type: inline-size;
   color: #f4f4f8;
+}
+
+html.dark {
+  --shell-text-secondary: #cacad8;
+  --shell-text-muted: #b3b3c2;
+  --indigo-300: 186 222 255;
+  --indigo-400: 129 192 255;
+  --indigo-500: 44 109 186;
+  --indigo-600: 30 100 196;
+  --indigo-700: 26 82 163;
+  --shell-workspace: #181c24;
+  --shell-hover: rgb(var(--indigo-400) / 0.10);
+  --shell-active-text: rgb(var(--indigo-300));
+  --shell-active-accent: rgb(var(--indigo-400));
+  --shell-active-bg: rgb(var(--indigo-500) / 0.28);
+  --field-focus-border: var(--shell-active-accent);
+}
+
+html.dark .app-shell-chrome {
+  background:
+    radial-gradient(ellipse 66% 70% at 4% 0%, #203554, transparent 78%),
+    radial-gradient(ellipse 58% 74% at 100% 100%, #183a3c, transparent 78%),
+    #13161f;
+}
+
+html.dark .app-shell-nav-item[aria-current="page"] {
+  background-color: var(--shell-active-bg);
+}
+
+html.dark .staff-dashboard-metric[data-tone="emerald"] {
+  --metric-accent: #68dec7;
+}
+
+html.dark .staff-dashboard-metric:not([data-tone="amber"], [data-tone="red"]) {
+  border-top-color: color-mix(in srgb, var(--metric-accent, var(--shell-active-accent)) 35%, transparent);
+}
+
+html.dark .staff-lane-idle:hover {
+  border-color: rgb(var(--indigo-400) / 0.4);
+}
+
+html.dark .staff-active-indicator {
+  background: var(--shell-active-bg);
+  border-color: rgb(var(--indigo-400) / 0.32);
+  color: var(--shell-active-text);
+}
+
+@media screen {
+  :where(html.dark) .text-slate-400 {
+    color: var(--shell-text-secondary);
+  }
+
+  :where(html.dark) .text-slate-500 {
+    color: var(--shell-text-muted);
+  }
+
+  :where(html.dark) :is(input, textarea, .placeholder-slate-400, .placeholder-slate-500)::placeholder {
+    color: var(--shell-text-muted);
+    opacity: 1;
+  }
 }

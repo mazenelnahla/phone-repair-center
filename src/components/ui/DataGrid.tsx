@@ -439,7 +439,7 @@ export function DataGrid<T>({
                             <ArrowDown className="h-3.5 w-3.5 text-indigo-400 light:text-indigo-600" />
                           )
                         ) : (
-                          <ArrowUpDown className="h-3 w-3 opacity-0 group-hover:opacity-60 transition-opacity" />
+                          <ArrowUpDown className="h-3 w-3 opacity-0 group-hover:opacity-60 group-focus-within:opacity-60 dark:opacity-100 transition-opacity" />
                         )}
                       </span>
                     )}
@@ -455,7 +455,7 @@ export function DataGrid<T>({
                       className={`no-print inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md transition-colors sm:h-6 sm:w-6 ${
                         isFiltered || isMenuOpen
                           ? "opacity-100 text-indigo-400 light:text-indigo-600 bg-indigo-500/15"
-                          : "opacity-70 hover:opacity-100 focus-visible:opacity-100 text-[var(--shell-text-muted)] hover:text-[var(--shell-text)] hover:bg-[var(--shell-hover)]"
+                          : "opacity-70 hover:opacity-100 focus-visible:opacity-100 dark:opacity-100 text-[var(--shell-text-muted)] hover:text-[var(--shell-text)] hover:bg-[var(--shell-hover)]"
                       }`}
                       aria-expanded={isMenuOpen}
                       aria-controls={isMenuOpen ? colMenuId : undefined}

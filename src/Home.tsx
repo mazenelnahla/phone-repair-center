@@ -3,7 +3,7 @@ import { Smartphone, Timer, CheckCircle2, Wallet, AlertTriangle } from "lucide-r
 import { Link } from "react-router-dom";
 import StationGrid from "./components/StationGrid";
 import DataEntryDialog from "./components/Dialog/DataEntryDialog";
-import { load, completePickup, DataRecord, fetchMenuItems, MenuItem } from "./DataHandle/storage";
+import { load, completePickup, DataRecord, fetchMenuItems, MenuItem, isActiveRepair, setRepairArchived, saveRepairPayment } from "./DataHandle/storage";
 import { useLanguage } from "./context/LanguageContext";
 
 export default function HomePage() {
@@ -53,9 +53,19 @@ export default function HomePage() {
     await refreshRecords();
   }
 
+  async function changeArchiveStatus(id: number, archived: boolean) {
+    const updated = await setRepairArchived(id, archived);
+    setItems((current) => current.map((record) => record.id === id ? { ...record, archivedAt: updated.archivedAt } : record));
+  }
+
+  async function recordPayment(id: number, paidPiastres: number) {
+    const updated = await saveRepairPayment(id, paidPiastres);
+    setItems((current) => current.map((record) => record.id === id ? { ...record, paidPiastres: updated.paidPiastres } : record));
+  }
+
   const today = new Date().toLocaleDateString();
   const completedToday = items.filter((r) => r.Date_out && new Date(r.Date_out).toLocaleDateString() === today);
-  const activeCount = items.filter((r) => !r.Date_out?.trim()).length;
+  const activeRepairs = items.filter(isActiveRepair);
   const revenue = completedToday
     .reduce(
       (sum, r) =>
@@ -64,10 +74,10 @@ export default function HomePage() {
     );
 
   const metrics = [
-    { label: t("activeSessionsCard"), value: activeCount, Icon: Timer, tone: "emerald" },
+    { label: t("activeSessionsCard"), value: activeRepairs.length, Icon: Timer, tone: "emerald" },
     {
       label: t("currentCapacityCard"),
-      value: new Set(items.filter((record) => !record.endTime).map((record) => record.stationType)).size,
+      value: new Set(activeRepairs.map((record) => record.stationType)).size,
       Icon: Smartphone,
       tone: "violet",
     },
@@ -143,6 +153,8 @@ export default function HomePage() {
         sessions={items}
         onRefresh={refreshRecords}
         onSaveOut={saveOut}
+        onArchiveChange={changeArchiveStatus}
+        onSavePayment={recordPayment}
       />
 
       <DataEntryDialog

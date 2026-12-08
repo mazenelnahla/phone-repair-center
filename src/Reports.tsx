@@ -21,6 +21,8 @@ import {
   deleteRecord,
   fetchMaintenanceLogs,
   load,
+  isActiveRepair,
+  isOpenRepair,
   MaintenanceLog,
   updateRecord,
 } from "./DataHandle/storage";
@@ -714,26 +716,27 @@ export function PrintTable({
         accessor: (r) => r.Date_out || "",
         filterOptions: [
           { value: "all", label: "All" },
-          { value: "active", label: "Active" },
+          { value: "active", label: t("activeBadgeText") },
+          { value: "archived", label: t("waitingForParts") },
           { value: "completed", label: "Done" },
         ],
         defaultFilterOption: "all",
         filterFn: (r, filterText, optVal) => {
-          const isMissing = !r.Date_out || r.Date_out.toString().trim() === "";
-          if (optVal === "active" && !isMissing) return false;
+          const isMissing = isOpenRepair(r);
+          if (optVal === "active" && !isActiveRepair(r)) return false;
+          if (optVal === "archived" && !(isMissing && r.archivedAt)) return false;
           if (optVal === "completed" && isMissing) return false;
           if (filterText) {
-            const outText = isMissing ? "open repair" : String(r.Date_out);
+            const outText = isMissing ? (r.archivedAt ? t("waitingForParts") : "open repair") : String(r.Date_out);
             if (!outText.toLowerCase().includes(filterText.toLowerCase())) return false;
           }
           return true;
         },
         render: (r) => {
-          const isMissingDateOut = !r.Date_out || r.Date_out.toString().trim() === "";
-          if (isMissingDateOut) {
+          if (isOpenRepair(r)) {
             return (
               <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase bg-amber-500/20 text-amber-300 border border-amber-500/30">
-                {language === "ar" ? "نشطة" : "Active"}
+                {t(r.archivedAt ? "waitingForParts" : "activeBadgeText")}
               </span>
             );
           }

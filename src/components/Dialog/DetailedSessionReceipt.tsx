@@ -5,6 +5,7 @@ import Dialog, { DialogHeader, DialogTitle, DialogDescription } from "../ui/Dial
 import { Smartphone, Package, X, Check, UserCheck, Printer } from "lucide-react";
 import { DataRecord, fetchSessionOrders, SessionOrder } from "../../DataHandle/storage";
 import AddSnackDialog from "./AddSnackDialog";
+import { formatPayment } from "../../lib/payment";
 import { useLanguage } from "../../context/LanguageContext";
 
 interface DetailedSessionReceiptProps {
@@ -76,14 +77,21 @@ export default function DetailedSessionReceipt({
   const partsTotal = orders.reduce((sum, item) => sum + item.price * item.quantity, 0);
   const labor = closed ? storedPrice - partsTotal : Number(laborInput || suggestedLabor);
   const grandTotal = closed ? storedPrice : labor + partsTotal;
+  const paidAmount = session.paidPiastres == null
+    ? t("paymentNotRecorded")
+    : formatPayment(session.paidPiastres, language);
   const employee = session.staffMember || session.DoneBy;
   const canCheckout = Boolean(onCheckout) && !closed;
+  const validLabor = Number.isSafeInteger(labor) && labor >= 0;
+  const remainingPiastres = ordersLoaded && validLabor && Number.isFinite(grandTotal)
+    ? Math.max(0, Math.round(Number(grandTotal.toFixed(2)) * 100) - (session.paidPiastres ?? 0))
+    : null;
   const canEditComment = closed && Boolean(onSaveComment);
   const commentLabel = isAr ? "ملاحظات الإصلاح" : "Repair Comment";
 
   async function handleConfirmCheckout() {
     if (!session || !onCheckout || saving || !ordersLoaded) return;
-    if (!Number.isSafeInteger(labor) || labor < 0) {
+    if (!validLabor) {
       setSaveError(isAr ? "أدخل أجرة الإصلاح بالجنيهات الصحيحة." : "Enter the labor charge in whole EGP.");
       return;
     }
@@ -119,7 +127,7 @@ export default function DetailedSessionReceipt({
 
   async function handleSaveDraft() {
     if (!session || !onSaveDraft || saving) return;
-    if (!Number.isSafeInteger(labor) || labor < 0) {
+    if (!validLabor) {
       setSaveError(isAr ? "أدخل أجرة الإصلاح بالجنيهات الصحيحة." : "Enter the labor charge in whole EGP.");
       return;
     }
@@ -399,6 +407,18 @@ export default function DetailedSessionReceipt({
                   <span className="text-white light:text-slate-900">{isAr ? "إجمالي الفاتورة النهائية:" : "Grand Total Bill:"}</span>
                   <span className="text-2xl text-slate-400 light:text-slate-700 font-black">{ordersLoaded || closed ? grandTotal.toFixed(2) : "…"} {currencyLabel}</span>
                 </div>
+                <div className="flex items-baseline justify-between gap-3 text-sm font-semibold text-slate-200 light:text-slate-900 print:text-black">
+                  <span>{t("amountPaid")}</span>
+                  <bdi className="tabular-nums">{paidAmount}</bdi>
+                </div>
+                {canCheckout && (
+                  <div className="flex items-baseline justify-between gap-3 border-t app-shell-divider pt-2 text-base font-bold text-[var(--shell-active-text)] print:text-black">
+                    <span>{t("remainingBalance")}</span>
+                    <bdi className="tabular-nums" aria-live="polite">
+                      {remainingPiastres === null ? "—" : formatPayment(remainingPiastres, language)}
+                    </bdi>
+                  </div>
+                )}
               </div>
 
               {saveError && <p role="alert" className="text-sm text-red-400">{saveError}</p>}

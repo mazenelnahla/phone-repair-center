@@ -4,10 +4,15 @@ import { formatSession } from "../utils/sessionMapper.js";
 
 const router = express.Router();
 
+const paymentError = "Enter a valid amount paid.";
 const phoneError = "Customer phone number must be 11 digits starting with 01.";
 
 function isValidCustomerPhone(phone) {
   return phone === "" || (typeof phone === "string" && phone.length === 11 && /^01[0-9]{9}$/.test(phone));
+}
+
+function isValidPayment(paidPiastres) {
+  return Number.isSafeInteger(paidPiastres) && paidPiastres >= 0;
 }
 
 const getSessionsHandler = (req, res) => {
@@ -26,6 +31,10 @@ router.get("/records", getSessionsHandler);
 const createSessionHandler = (req, res) => {
   try {
     const db = getDb();
+    const paidPiastres = req.body.paidPiastres ?? null;
+    if (paidPiastres !== null && !isValidPayment(paidPiastres)) {
+      return res.status(400).json({ error: paymentError });
+    }
     const startTime = req.body.startTime || req.body.Date_in || "";
     const customerName = req.body.customerName || req.body.CustomerName || "";
     const customerPhone = req.body.customerPhone ?? req.body.CustomerPhoneNumber ?? "";
@@ -60,8 +69,8 @@ const createSessionHandler = (req, res) => {
 
       const info = db.prepare(`
         INSERT INTO sessions (startTime, customerName, customerPhone, stationType,
-          stationName, gameType, sessionNotes, hourlyRate, endTime, staffMember, notes)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+          stationName, gameType, sessionNotes, hourlyRate, endTime, staffMember, notes, paidPiastres)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       `).run(
         startTime,
         customerName,
@@ -73,7 +82,8 @@ const createSessionHandler = (req, res) => {
         hourlyRate,
         endTime,
         staffMember,
-        notes
+        notes,
+        paidPiastres
       );
 
       return db.prepare("SELECT * FROM sessions WHERE id = ?").get(info.lastInsertRowid);
@@ -88,6 +98,40 @@ const createSessionHandler = (req, res) => {
 router.post("/sessions", createSessionHandler);
 router.post("/records", createSessionHandler);
 
+router.put("/sessions/:id/payment", (req, res) => {
+  const { paidPiastres } = req.body ?? {};
+  if (!isValidPayment(paidPiastres)) {
+    return res.status(400).json({ error: paymentError });
+  }
+
+  const db = getDb();
+  const ticket = db.prepare(`
+    UPDATE sessions SET paidPiastres = ? WHERE id = ? RETURNING *
+  `).get(paidPiastres, req.params.id);
+  if (!ticket) return res.status(404).json({ error: "Repair ticket not found." });
+  res.json(formatSession(ticket));
+});
+
+router.put("/sessions/:id/archive", (req, res) => {
+  const { archived } = req.body ?? {};
+  if (typeof archived !== "boolean") {
+    return res.status(400).json({ error: "Provide an archive status." });
+  }
+
+  const db = getDb();
+  const ticket = db.prepare(`
+    UPDATE sessions
+    SET archivedAt = CASE WHEN ? THEN COALESCE(archivedAt, ?) ELSE NULL END
+    WHERE id = ? AND TRIM(COALESCE(endTime, '')) = ''
+    RETURNING *
+  `).get(Number(archived), new Date().toISOString(), req.params.id);
+  if (ticket) return res.json(formatSession(ticket));
+  if (!db.prepare("SELECT 1 FROM sessions WHERE id = ?").get(req.params.id)) {
+    return res.status(404).json({ error: "Repair ticket not found." });
+  }
+  res.status(409).json({ error: "This repair ticket is already closed." });
+});
+
 router.put("/sessions/:id/pickup/draft", (req, res) => {
   const { labor, repairService, repairComment } = req.body ?? {};
   if (!Number.isSafeInteger(labor) || labor < 0) {
@@ -101,14 +145,15 @@ router.put("/sessions/:id/pickup/draft", (req, res) => {
   const ticket = db.prepare(`
     UPDATE sessions
     SET hourlyRate = ?, gameType = ?, notes = ?
-    WHERE id = ? AND COALESCE(endTime, '') = ''
+    WHERE id = ? AND archivedAt IS NULL AND TRIM(COALESCE(endTime, '')) = ''
     RETURNING *
   `).get(String(labor), repairService.trim(), repairComment.trim(), req.params.id);
   if (ticket) return res.json(formatSession(ticket));
-  if (!db.prepare("SELECT 1 FROM sessions WHERE id = ?").get(req.params.id)) {
-    return res.status(404).json({ error: "Repair ticket not found." });
-  }
-  res.status(409).json({ error: "This repair ticket is already closed." });
+  const existing = db.prepare("SELECT archivedAt FROM sessions WHERE id = ?").get(req.params.id);
+  if (!existing) return res.status(404).json({ error: "Repair ticket not found." });
+  res.status(409).json({ error: existing.archivedAt
+    ? "Return this repair ticket to Current Devices before pickup."
+    : "This repair ticket is already closed." });
 });
 
 router.post("/sessions/:id/pickup", (req, res) => {
@@ -125,7 +170,7 @@ router.post("/sessions/:id/pickup", (req, res) => {
   const db = getDb();
   const pickup = db.transaction((id) => {
     const ticket = db.prepare("SELECT * FROM sessions WHERE id = ?").get(id);
-    if (!ticket || ticket.endTime) return ticket;
+    if (!ticket || ticket.endTime?.trim() || ticket.archivedAt) return ticket;
 
     const { total } = db.prepare(
       "SELECT COALESCE(SUM(price * quantity), 0) AS total FROM sessionOrders WHERE sessionId = ?"
@@ -140,6 +185,9 @@ router.post("/sessions/:id/pickup", (req, res) => {
 
   const ticket = pickup.immediate(req.params.id);
   if (!ticket) return res.sendStatus(404);
+  if (ticket.archivedAt) {
+    return res.status(409).json({ error: "Return this repair ticket to Current Devices before pickup." });
+  }
   res.json(formatSession(ticket));
 });
 
@@ -160,7 +208,10 @@ const updateSessionHandler = (req, res) => {
     if (body.gameType !== undefined || body.ModelName !== undefined) updateData.gameType = body.gameType || body.ModelName;
     if (body.sessionNotes !== undefined || body.issue !== undefined) updateData.sessionNotes = body.sessionNotes || body.issue;
     if (body.hourlyRate !== undefined || body.MaintinancePrice !== undefined) updateData.hourlyRate = body.hourlyRate || body.MaintinancePrice;
-    if (body.endTime !== undefined || body.Date_out !== undefined) updateData.endTime = body.endTime !== undefined ? body.endTime : body.Date_out;
+    if (body.endTime !== undefined || body.Date_out !== undefined) {
+      updateData.endTime = body.endTime !== undefined ? body.endTime : body.Date_out;
+      if (String(updateData.endTime ?? "").trim()) updateData.archivedAt = null;
+    }
     if (body.staffMember !== undefined || body.DoneBy !== undefined) updateData.staffMember = body.staffMember !== undefined ? body.staffMember : body.DoneBy;
     if (body.notes !== undefined || body.Notes !== undefined) updateData.notes = body.notes !== undefined ? body.notes : body.Notes;
 

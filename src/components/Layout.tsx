@@ -5,6 +5,7 @@ import { AppSidebar } from "./ui/AppSidebar";
 import { RightContextPanel, ShellStationSummary } from "./ui/RightContextPanel";
 import { CommandPalette } from "./ui/CommandPalette";
 import { AppShellProvider, useAppShell } from "../context/AppShellContext";
+import { isActiveRepair } from "../DataHandle/storage";
 import { useLanguage } from "../context/LanguageContext";
 import {
   applyThemePreference,
@@ -96,7 +97,7 @@ function AppShellLayoutInner({ children }: LayoutProps) {
         if (!active) return;
 
         const activeList = Array.isArray(sessions)
-          ? sessions.filter((s: any) => !s.endTime && !s.Date_out)
+          ? sessions.filter(isActiveRepair)
           : [];
         const activeSessions = activeList.length;
         const maintenanceCount = Array.isArray(maint)

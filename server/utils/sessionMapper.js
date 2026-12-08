@@ -23,6 +23,8 @@ export function formatSession(row) {
     sessionNotes,
     hourlyRate,
     endTime,
+    archivedAt: row.archivedAt ?? null,
+    paidPiastres: row.paidPiastres ?? null,
     staffMember,
     notes,
     // Legacy field aliases

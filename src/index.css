@@ -805,7 +805,7 @@ textarea:focus-visible,
 select:focus,
 select:focus-visible {
   outline: none;
-  border-color: #6366f1 !important;
+  border-color: var(--field-focus-border, #6366f1) !important;
 }
 
 /* Button hover effects */

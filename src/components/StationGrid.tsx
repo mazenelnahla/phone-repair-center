@@ -1,45 +1,74 @@
-import React, { useState, useMemo } from "react";
-import { motion } from "framer-motion";
-import { Smartphone, Package, CheckCircle } from "lucide-react";
-import { DataRecord, savePickupDraft } from "../DataHandle/storage";
+import React, { useState } from "react";
+import { Archive, ArchiveRestore, LayoutGrid, List, Smartphone, Package, CheckCircle } from "lucide-react";
+import { DataRecord, isActiveRepair, isOpenRepair, savePickupDraft } from "../DataHandle/storage";
+import CaseDetailsDialog from "./Dialog/CaseDetailsDialog";
 import DetailedSessionReceipt from "./Dialog/DetailedSessionReceipt";
 import AddSnackDialog from "./Dialog/AddSnackDialog";
 import { useLanguage } from "../context/LanguageContext";
 
+const TICKET_VIEW_KEY = "dashboardTicketView";
+
 interface StationGridProps {
   sessions: DataRecord[];
   onRefresh: () => Promise<void>;
+  onSavePayment: (id: number, paidPiastres: number) => Promise<void>;
+  onArchiveChange: (id: number, archived: boolean) => Promise<void>;
   onSaveOut: (id: number, labor: number, repairService: string, repairComment: string) => Promise<void>;
 }
 
-export default function StationGrid({ sessions, onRefresh, onSaveOut }: StationGridProps) {
+export default function StationGrid({ sessions, onRefresh, onSaveOut, onArchiveChange, onSavePayment }: StationGridProps) {
   const { t } = useLanguage();
+  const [detailsId, setDetailsId] = useState<number | null>(null);
+  const details = sessions.find((session) => session.id === detailsId);
   const [activeReceiptSession, setActiveReceiptSession] = useState<DataRecord | null>(null);
   const [snackSession, setSnackSession] = useState<DataRecord | null>(null);
-  const [categoryTab, setCategoryTab] = useState<string>("ALL");
+  const [categoryTab, setCategoryTab] = useState<string | null>(null);
+  const [view, setView] = useState<"list" | "grid">(
+    () => localStorage.getItem(TICKET_VIEW_KEY) === "grid" ? "grid" : "list"
+  );
+  const isGrid = view === "grid";
+  const [showArchived, setShowArchived] = useState(false);
+  const [pendingTicket, setPendingTicket] = useState<number | null>(null);
+  const [archiveError, setArchiveError] = useState(false);
 
-  // Filter only ongoing active sessions (where Date_out is empty)
-  const activeSessions = sessions.filter((s) => !s.Date_out || s.Date_out.trim() === "");
+  const activeSessions = sessions.filter(isActiveRepair);
+  const archivedSessions = sessions.filter((session) => session.archivedAt && isOpenRepair(session));
+  const availableCategories = [...new Set(activeSessions.flatMap((session) => {
+    const category = session.Device_Type?.trim();
+    return category ? [category] : [];
+  }))];
+  const selectedCategory = categoryTab && availableCategories.includes(categoryTab) ? categoryTab : null;
+  const visibleSessions = showArchived
+    ? archivedSessions
+    : activeSessions.filter((session) => !selectedCategory || session.Device_Type?.trim() === selectedCategory);
 
-  // Dynamically extract unique station categories from active sessions
-  const availableCategories = useMemo(() => {
-    const set = new Set<string>();
-    activeSessions.forEach((s) => {
-      if (s.Device_Type && s.Device_Type.trim()) {
-        set.add(s.Device_Type.trim());
-      }
-    });
-    return Array.from(set);
-  }, [activeSessions]);
+  function setTicketLayout(nextView: "list" | "grid") {
+    setView(nextView);
+    localStorage.setItem(TICKET_VIEW_KEY, nextView);
+  }
 
-  const filteredSessions = useMemo(() => {
-    if (categoryTab === "ALL") return activeSessions;
-    return activeSessions.filter((s) => (s.Device_Type || "").trim() === categoryTab);
-  }, [activeSessions, categoryTab]);
+  function changeView(archived: boolean) {
+    setShowArchived(archived);
+    setCategoryTab(null);
+    setArchiveError(false);
+  }
+
+  async function changeArchiveStatus(session: DataRecord) {
+    const archived = !session.archivedAt;
+    setPendingTicket(session.id);
+    setArchiveError(false);
+    try {
+      await onArchiveChange(session.id, archived);
+      if (!archived) changeView(false);
+    } catch {
+      setArchiveError(true);
+    } finally {
+      setPendingTicket(null);
+    }
+  }
 
   return (
     <div className="space-y-4">
-      {/* Station Grid Header with Category Tabs */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between bg-slate-900/90 p-4 rounded-2xl border border-slate-500/20 shadow-lg gap-4">
         <div className="flex items-center gap-3">
           <div className="p-2.5 rounded-xl bg-slate-500/20 text-slate-400 border border-slate-500/30">
@@ -47,23 +76,65 @@ export default function StationGrid({ sessions, onRefresh, onSaveOut }: StationG
           </div>
           <div>
             <h3 className="text-base font-extrabold text-white light:text-slate-900 flex items-center gap-2">
-              {t("activeGamingSessions")}
+              {t(showArchived ? "archivedTickets" : "currentDevices")}
               <span className="text-xs bg-slate-500/20 light:bg-slate-100 text-slate-300 light:text-slate-800 font-bold px-2.5 py-0.5 rounded-full border border-slate-500/30 light:border-slate-300">
-                {activeSessions.length} {t("activeBadgeText")}
+                {showArchived ? archivedSessions.length : activeSessions.length}
               </span>
             </h3>
             <p className="text-xs text-slate-400 light:text-slate-500">
-              {t("activeSessionsSub")}
+              {t(showArchived ? "archivedTicketsSub" : "activeSessionsSub")}
             </p>
           </div>
         </div>
 
-        {/* Category Tabs: All + Dynamic station categories */}
-        <div className="flex flex-wrap items-center gap-2 bg-slate-950 light:bg-slate-100 p-1 rounded-xl border border-white/10 light:border-slate-300 text-xs font-bold">
+        <div className="flex flex-wrap items-center gap-2 text-xs font-bold">
+          {([false, true] as const).map((archived) => (
+            <button
+              key={String(archived)}
+              type="button"
+              aria-pressed={showArchived === archived}
+              onClick={() => changeView(archived)}
+              className="inline-flex items-center gap-1.5 rounded-lg border app-shell-divider px-3 py-2 text-[var(--shell-text-secondary)] hover:bg-[var(--shell-hover)] aria-pressed:bg-[var(--shell-active-bg)] aria-pressed:text-[var(--shell-active-text)]"
+            >
+              {archived && <Archive className="h-4 w-4" aria-hidden="true" />}
+              {t(archived ? "archivedTickets" : "currentDevices")}
+              {archived && <span>({archivedSessions.length})</span>}
+            </button>
+          ))}
+          <div role="group" aria-label={t("ticketLayout")} className="inline-flex rounded-lg border app-shell-divider p-0.5">
+            {([
+              { mode: "list", label: "ticketListView", Icon: List },
+              { mode: "grid", label: "ticketGridView", Icon: LayoutGrid },
+            ] as const).map(({ mode, label, Icon }) => (
+              <button
+                key={mode}
+                type="button"
+                aria-pressed={view === mode}
+                onClick={() => setTicketLayout(mode)}
+                className="inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-[var(--shell-text-secondary)] hover:bg-[var(--shell-hover)] aria-pressed:bg-[var(--shell-active-bg)] aria-pressed:text-[var(--shell-active-text)]"
+              >
+                <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                {t(label)}
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {archiveError && (
+        <p role="alert" className="rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-sm text-red-300 light:text-red-800">
+          {t("ticketArchiveError")}
+        </p>
+      )}
+
+      {!showArchived && availableCategories.length > 0 && (
+        <div className="flex flex-wrap items-center gap-2 text-xs font-bold">
           <button
-            onClick={() => setCategoryTab("ALL")}
+            type="button"
+            onClick={() => setCategoryTab(null)}
+            aria-pressed={!selectedCategory}
             className={`px-3 py-1.5 rounded-lg flex items-center gap-1.5 transition-all ${
-              categoryTab === "ALL"
+              !selectedCategory
                 ? "bg-indigo-600 text-white shadow-sm"
                 : "text-slate-400 light:text-slate-600 hover:text-white light:hover:text-slate-900"
             }`}
@@ -75,11 +146,13 @@ export default function StationGrid({ sessions, onRefresh, onSaveOut }: StationG
             return (
               <button
                 key={catName}
+                type="button"
                 onClick={() => setCategoryTab(catName)}
+                aria-pressed={selectedCategory === catName}
                 className={`px-3 py-1.5 rounded-lg flex items-center gap-1.5 transition-all ${
-                  categoryTab === catName
+                  selectedCategory === catName
                     ? "bg-indigo-600 text-white shadow-sm"
-                    : "text-slate-400 hover:text-white"
+                    : "text-slate-400 light:text-slate-600 hover:text-white light:hover:text-slate-900"
                 }`}
               >
                 <span>{catName} ({count})</span>
@@ -87,77 +160,123 @@ export default function StationGrid({ sessions, onRefresh, onSaveOut }: StationG
             );
           })}
         </div>
-      </div>
+      )}
 
-      {filteredSessions.length === 0 ? (
+      {visibleSessions.length === 0 ? (
         <div className="empty-station-card text-center py-10 rounded-2xl border border-white/10 dark:bg-slate-900/40 light:bg-white light:border-slate-300 light:shadow-md shadow-xs">
           <Smartphone className="w-12 h-12 text-slate-500 light:text-slate-600 mx-auto mb-2 opacity-90" />
-          <p className="text-sm font-extrabold text-slate-200 light:text-slate-900">{t("noActiveStations")}</p>
-          <p className="text-xs text-slate-400 light:text-slate-600 mt-1">{t("startNewSessionPrompt")}</p>
+          <p className="text-sm font-extrabold text-slate-200 light:text-slate-900">{t(showArchived ? "noArchivedTickets" : "noActiveStations")}</p>
+          {!showArchived && <p className="text-xs text-slate-400 light:text-slate-600 mt-1">{t("startNewSessionPrompt")}</p>}
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {filteredSessions.map((session: DataRecord) => {
-            return (
-              <motion.div
-                key={session.id}
-                initial={{ opacity: 0, scale: 0.95 }}
-                animate={{ opacity: 1, scale: 1 }}
-                className={`p-4 rounded-2xl border bg-slate-900 light:bg-white border-white/10 light:border-slate-300 hover:border-blue-500/40 transition-all space-y-3 relative overflow-hidden flex flex-col justify-between shadow-md`}
-              >
-                <div>
-                  <div className="flex items-center justify-between border-b border-white/10 light:border-slate-200 pb-2 mb-2">
-                    <div className="flex items-center gap-2">
-                      <div className="w-8 h-8 rounded-lg bg-slate-800 light:bg-slate-100 border border-white/10 light:border-slate-300 flex items-center justify-center text-white light:text-slate-900 font-extrabold text-xs shadow-xs">
-                        #{session.id}
-                      </div>
-                      <div>
-                        <h4 className="text-sm font-bold text-white light:text-slate-900 leading-tight">{session.Device_Type}</h4>
-                        <span className="text-[11px] text-slate-400 light:text-slate-500">{session.VendorName}</span>
-                      </div>
-                    </div>
-
-                    <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border bg-blue-500/20 text-blue-300 light:text-blue-700 border-blue-500/30`}>
-                      {t("activeSessionBadge")}
+        <ul
+          role="list"
+          className={isGrid
+            ? "grid grid-cols-[repeat(auto-fill,minmax(min(100%,260px),1fr))] gap-4"
+            : "divide-y divide-white/10 rounded-2xl border app-shell-divider bg-slate-900 light:divide-slate-200 light:bg-white"}
+        >
+          {visibleSessions.map((session) => (
+            <li
+              key={session.id}
+              onClick={(event) => {
+                if (event.target instanceof Element && !event.target.closest("button")) {
+                  setDetailsId(session.id);
+                }
+              }}
+              className={isGrid
+                ? "flex min-w-0 cursor-pointer flex-col justify-between gap-3 rounded-2xl border app-shell-divider bg-slate-900 px-4 py-3 light:bg-white"
+                : "flex cursor-pointer flex-wrap items-center gap-x-5 gap-y-3 px-4 py-3"}
+            >
+              <div className={isGrid
+                ? "min-w-0 space-y-2"
+                : "flex min-w-0 flex-[1_1_28rem] flex-wrap items-start gap-x-5 gap-y-2"}>
+                <div className="flex min-w-0 flex-[1_1_10rem] items-start gap-2">
+                  <span className="shrink-0 rounded-md bg-slate-800 px-2 py-1 text-xs font-bold text-white light:bg-slate-100 light:text-slate-900">
+                    #{session.id}
+                  </span>
+                  <div className="min-w-0">
+                    <h4 className="break-words text-sm font-bold text-white light:text-slate-900">
+                      <button
+                        type="button"
+                        aria-haspopup="dialog"
+                        aria-label={`${t("caseDetails")} #${session.id}`}
+                        onClick={() => setDetailsId(session.id)}
+                        className="text-start underline decoration-[var(--shell-active-accent)] underline-offset-2 hover:text-[var(--shell-active-text)]"
+                      >
+                        {session.Device_Type}
+                      </button>
+                    </h4>
+                    <p className="break-words text-xs text-slate-400 light:text-slate-500">{session.VendorName}</p>
+                    <span className={`mt-1 inline-block rounded-full border px-2 py-0.5 text-[10px] font-bold ${
+                      showArchived
+                        ? "border-amber-500/30 bg-amber-500/15 text-amber-300 light:text-amber-900"
+                        : "border-blue-500/30 bg-blue-500/20 text-blue-300 light:text-blue-700"
+                    }`}>
+                      {t(showArchived ? "waitingForParts" : "activeSessionBadge")}
                     </span>
                   </div>
-
-                  <div className="space-y-1 text-xs">
-                    <div className="flex justify-between text-slate-300 light:text-slate-700">
-                      <span>{t("cardCustomerLabel")}</span>
-                      <strong className="text-white light:text-slate-900">{session.CustomerName}</strong>
-                    </div>
-                    <div className="flex justify-between text-slate-400 light:text-slate-500 text-[11px]">
-                      <span>{t("cardShiftStaffLabel")}</span>
-                      <strong className="text-blue-400 light:text-blue-700">{session.DoneBy || "Employee"}</strong>
-                    </div>
-                  </div>
-
-                  <div className="mt-3 rounded-xl border app-shell-divider bg-[var(--shell-workspace)] p-3 text-sm">
-                    <p className="break-words text-xs text-[var(--shell-text-muted)]">{session.issue}</p>
-                  </div>
                 </div>
 
-                <div className="pt-2 border-t border-white/5 flex gap-2">
-                  <button
-                    onClick={() => setSnackSession(session)}
-                    className="w-1/2 h-9 bg-amber-500/20 light:bg-amber-100 hover:bg-amber-500 text-amber-300 light:text-amber-900 hover:text-black border border-amber-500/30 light:border-amber-300 font-bold text-xs rounded-xl shadow-md flex items-center justify-center gap-1 transition-all"
-                  >
-                    <Package className="w-3.5 h-3.5" />
-                    {t("addSnacksBtn")}
-                  </button>
-                  <button
-                    onClick={() => setActiveReceiptSession(session)}
-                    className="w-1/2 h-9 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs rounded-xl shadow-md flex items-center justify-center gap-1 transition-all"
-                  >
-                    <CheckCircle className="w-3.5 h-3.5" />
-                    {t("checkout")}
-                  </button>
+                <div className="min-w-0 flex-[1_1_9rem] space-y-1 break-words text-xs text-slate-400 light:text-slate-600">
+                  <p>{t("cardCustomerLabel")} <strong className="text-white light:text-slate-900">{session.CustomerName}</strong></p>
+                  <p>{t("cardShiftStaffLabel")} <strong className="text-blue-400 light:text-blue-700">{session.DoneBy || "Employee"}</strong></p>
                 </div>
-              </motion.div>
-            );
-          })}
-        </div>
+
+                {session.issue && (
+                  <p className="min-w-0 flex-[2_1_9rem] break-words text-xs text-[var(--shell-text-secondary)]">
+                    <span className="font-semibold">{t("colIssue")}</span>
+                    <span className="block">{session.issue}</span>
+                  </p>
+                )}
+              </div>
+
+              <div className={isGrid
+                ? "flex flex-wrap items-center gap-2 border-t app-shell-divider pt-3"
+                : "flex max-w-full flex-wrap items-center gap-2"}>
+                {!showArchived && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => setSnackSession(session)}
+                      className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg border border-amber-500/30 bg-amber-500/20 px-2.5 text-xs font-bold text-amber-300 transition-colors hover:bg-amber-500 hover:text-black light:border-amber-300 light:bg-amber-100 light:text-amber-900"
+                    >
+                      <Package className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                      {t("addSnacksBtn")}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setActiveReceiptSession(session)}
+                      className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg bg-indigo-600 px-2.5 text-xs font-bold text-white transition-colors hover:bg-indigo-700"
+                    >
+                      <CheckCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                      {t("checkout")}
+                    </button>
+                  </>
+                )}
+                <button
+                  type="button"
+                  disabled={pendingTicket !== null}
+                  onClick={() => void changeArchiveStatus(session)}
+                  className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg border app-shell-divider px-2.5 text-xs font-bold text-[var(--shell-text-secondary)] hover:bg-[var(--shell-hover)] disabled:opacity-60"
+                >
+                  {showArchived
+                    ? <ArchiveRestore className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    : <Archive className="h-4 w-4 shrink-0" aria-hidden="true" />}
+                  {pendingTicket === session.id ? t("updatingTicket") : t(showArchived ? "returnTicket" : "archiveTicket")}
+                </button>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {details && (
+        <CaseDetailsDialog
+          key={details.id}
+          session={details}
+          onClose={() => setDetailsId(null)}
+          onSavePayment={onSavePayment}
+        />
       )}
 
       {snackSession && (

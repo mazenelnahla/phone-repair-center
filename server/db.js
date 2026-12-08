@@ -58,6 +58,8 @@ export async function initializeDatabase({ seedDefaultAdmin = true } = {}) {
       sessionNotes TEXT NOT NULL,
       hourlyRate TEXT NOT NULL,
       endTime TEXT,
+      archivedAt TEXT,
+      paidPiastres INTEGER CHECK (paidPiastres >= 0),
       staffMember TEXT,
       notes TEXT
     );
@@ -128,6 +130,16 @@ export async function initializeDatabase({ seedDefaultAdmin = true } = {}) {
   if (!database.prepare("PRAGMA table_info(phoneBrands)").all().some(({ name }) => name === "active")) {
     database.exec("ALTER TABLE phoneBrands ADD COLUMN active INTEGER NOT NULL DEFAULT 1");
   }
+
+  database.transaction(() => {
+    const columns = database.prepare("PRAGMA table_info(sessions)").all().map(({ name }) => name);
+    if (!columns.includes("archivedAt")) {
+      database.exec("ALTER TABLE sessions ADD COLUMN archivedAt TEXT");
+    }
+    if (!columns.includes("paidPiastres")) {
+      database.exec("ALTER TABLE sessions ADD COLUMN paidPiastres INTEGER CHECK (paidPiastres >= 0)");
+    }
+  }).immediate();
 
   // Older catalogs made model names unique across all vendors.
   database.transaction(() => {
