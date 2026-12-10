@@ -1,9 +1,12 @@
-import React, { useState } from "react";
-import { Archive, ArchiveRestore, LayoutGrid, List, Smartphone, Package, CheckCircle } from "lucide-react";
-import { DataRecord, isActiveRepair, isOpenRepair, savePickupDraft } from "../DataHandle/storage";
+import React, { useRef, useState } from "react";
+import { Archive, ArchiveRestore, LayoutGrid, List, Smartphone, Package, CheckCircle, MessageSquare } from "lucide-react";
+import { DataRecord, isActiveRepair, isOpenRepair } from "../DataHandle/storage";
 import CaseDetailsDialog from "./Dialog/CaseDetailsDialog";
 import DetailedSessionReceipt from "./Dialog/DetailedSessionReceipt";
 import AddSnackDialog from "./Dialog/AddSnackDialog";
+import RepairCommentDialog from "./Dialog/RepairCommentDialog";
+import Button from "./ui/Button";
+import Dialog, { DialogDescription, DialogHeader, DialogTitle } from "./ui/Dialog";
 import { useLanguage } from "../context/LanguageContext";
 
 const TICKET_VIEW_KEY = "dashboardTicketView";
@@ -13,13 +16,18 @@ interface StationGridProps {
   onRefresh: () => Promise<void>;
   onSavePayment: (id: number, paidPiastres: number) => Promise<void>;
   onArchiveChange: (id: number, archived: boolean) => Promise<void>;
-  onSaveOut: (id: number, labor: number, repairService: string, repairComment: string) => Promise<void>;
+  onSaveOut: (id: number, labor: number) => Promise<void>;
+  onSaveComment: (id: number, comment: string) => Promise<void>;
 }
 
-export default function StationGrid({ sessions, onRefresh, onSaveOut, onArchiveChange, onSavePayment }: StationGridProps) {
+export default function StationGrid({ sessions, onRefresh, onSaveOut, onArchiveChange, onSavePayment, onSaveComment }: StationGridProps) {
   const { t } = useLanguage();
   const [detailsId, setDetailsId] = useState<number | null>(null);
   const details = sessions.find((session) => session.id === detailsId);
+  const commentTrigger = useRef<HTMLButtonElement | null>(null);
+  const archiveTrigger = useRef<HTMLButtonElement | null>(null);
+  const [commentTicketId, setCommentTicketId] = useState<number | null>(null);
+  const commentTicket = sessions.find((session) => session.id === commentTicketId);
   const [activeReceiptSession, setActiveReceiptSession] = useState<DataRecord | null>(null);
   const [snackSession, setSnackSession] = useState<DataRecord | null>(null);
   const [categoryTab, setCategoryTab] = useState<string | null>(null);
@@ -28,6 +36,8 @@ export default function StationGrid({ sessions, onRefresh, onSaveOut, onArchiveC
   );
   const isGrid = view === "grid";
   const [showArchived, setShowArchived] = useState(false);
+  const [archiveTicketId, setArchiveTicketId] = useState<number | null>(null);
+  const archiveTicket = sessions.find((session) => session.id === archiveTicketId);
   const [pendingTicket, setPendingTicket] = useState<number | null>(null);
   const [archiveError, setArchiveError] = useState(false);
 
@@ -53,13 +63,20 @@ export default function StationGrid({ sessions, onRefresh, onSaveOut, onArchiveC
     setArchiveError(false);
   }
 
-  async function changeArchiveStatus(session: DataRecord) {
-    const archived = !session.archivedAt;
-    setPendingTicket(session.id);
+  function closeArchiveDialog() {
+    setArchiveTicketId(null);
+    setArchiveError(false);
+    requestAnimationFrame(() => archiveTrigger.current?.focus());
+  }
+
+  async function changeArchiveStatus(id: number, archived: boolean) {
+    if (pendingTicket !== null) return;
+    setPendingTicket(id);
     setArchiveError(false);
     try {
-      await onArchiveChange(session.id, archived);
-      if (!archived) changeView(false);
+      await onArchiveChange(id, archived);
+      if (archived) setArchiveTicketId(null);
+      else changeView(false);
     } catch {
       setArchiveError(true);
     } finally {
@@ -121,7 +138,7 @@ export default function StationGrid({ sessions, onRefresh, onSaveOut, onArchiveC
         </div>
       </div>
 
-      {archiveError && (
+      {archiveError && !archiveTicket && (
         <p role="alert" className="rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-sm text-red-300 light:text-red-800">
           {t("ticketArchiveError")}
         </p>
@@ -238,32 +255,53 @@ export default function StationGrid({ sessions, onRefresh, onSaveOut, onArchiveC
                     <button
                       type="button"
                       onClick={() => setSnackSession(session)}
-                      className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg border border-amber-500/30 bg-amber-500/20 px-2.5 text-xs font-bold text-amber-300 transition-colors hover:bg-amber-500 hover:text-black light:border-amber-300 light:bg-amber-100 light:text-amber-900"
+                      className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg border border-amber-500/60 bg-amber-500/20 px-2.5 text-xs font-bold text-amber-200 transition-colors hover:bg-amber-500 hover:text-black light:border-amber-300 light:bg-amber-100 light:text-amber-900"
                     >
                       <Package className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                       {t("addSnacksBtn")}
                     </button>
-                    <button
-                      type="button"
-                      onClick={() => setActiveReceiptSession(session)}
-                      className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg bg-indigo-600 px-2.5 text-xs font-bold text-white transition-colors hover:bg-indigo-700"
-                    >
+                    <Button type="button" size="mini" onClick={() => setActiveReceiptSession(session)} className="h-9">
                       <CheckCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                       {t("checkout")}
-                    </button>
+                    </Button>
                   </>
                 )}
-                <button
+                <Button
                   type="button"
+                  variant="outline"
+                  size="mini"
+                  aria-haspopup="dialog"
+                  onClick={(event) => {
+                    commentTrigger.current = event.currentTarget;
+                    setCommentTicketId(session.id);
+                  }}
+                  className="h-9"
+                >
+                  <MessageSquare className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  {t("repairComment")}
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="mini"
+                  aria-haspopup={showArchived ? undefined : "dialog"}
                   disabled={pendingTicket !== null}
-                  onClick={() => void changeArchiveStatus(session)}
-                  className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg border app-shell-divider px-2.5 text-xs font-bold text-[var(--shell-text-secondary)] hover:bg-[var(--shell-hover)] disabled:opacity-60"
+                  onClick={(event) => {
+                    if (showArchived) {
+                      void changeArchiveStatus(session.id, false);
+                    } else {
+                      archiveTrigger.current = event.currentTarget;
+                      setArchiveError(false);
+                      setArchiveTicketId(session.id);
+                    }
+                  }}
+                  className="h-9"
                 >
                   {showArchived
                     ? <ArchiveRestore className="h-4 w-4 shrink-0" aria-hidden="true" />
                     : <Archive className="h-4 w-4 shrink-0" aria-hidden="true" />}
                   {pendingTicket === session.id ? t("updatingTicket") : t(showArchived ? "returnTicket" : "archiveTicket")}
-                </button>
+                </Button>
               </div>
             </li>
           ))}
@@ -288,18 +326,50 @@ export default function StationGrid({ sessions, onRefresh, onSaveOut, onArchiveC
         />
       )}
 
+      {commentTicket && (
+        <RepairCommentDialog
+          key={commentTicket.id}
+          comment={commentTicket.notes?.trim() || commentTicket.Notes?.trim() || ""}
+          onClose={() => {
+            setCommentTicketId(null);
+            requestAnimationFrame(() => commentTrigger.current?.focus());
+          }}
+          onSave={(comment) => onSaveComment(commentTicket.id, comment)}
+        />
+      )}
+
+      {archiveTicket && (
+        <Dialog
+          open
+          onOpenChange={(open) => !open && pendingTicket === null && closeArchiveDialog()}
+          ariaLabel={t("confirmArchiveTicket")}
+        >
+          <DialogHeader>
+            <DialogTitle>{t("confirmArchiveTicket")}</DialogTitle>
+            <DialogDescription>{t("confirmArchiveTicketDescription")}</DialogDescription>
+          </DialogHeader>
+          <p className="mb-4 break-words text-sm font-semibold">
+            #{archiveTicket.id} · {archiveTicket.Device_Type} {archiveTicket.VendorName}
+          </p>
+          {archiveError && <p role="alert" className="mb-4 text-sm text-red-400 light:text-red-700">{t("ticketArchiveError")}</p>}
+          <div className="flex justify-end gap-2">
+            <Button type="button" variant="outline" autoFocus disabled={pendingTicket !== null} onClick={closeArchiveDialog}>
+              {t("cancel")}
+            </Button>
+            <Button type="button" disabled={pendingTicket !== null} onClick={() => void changeArchiveStatus(archiveTicket.id, true)}>
+              {t(pendingTicket === null ? "archiveTicket" : "updatingTicket")}
+            </Button>
+          </div>
+        </Dialog>
+      )}
+
       {activeReceiptSession && (
         <DetailedSessionReceipt
           open={!!activeReceiptSession}
           onOpenChange={(op) => !op && setActiveReceiptSession(null)}
           session={activeReceiptSession}
-          onSaveDraft={async (id, labor, repairService, repairComment) => {
-            const draft = await savePickupDraft(id, labor, repairService, repairComment);
-            setActiveReceiptSession((current) => current?.id === id ? draft : current);
-            await onRefresh();
-          }}
-          onCheckout={async (id, labor, repairService, repairComment) => {
-            await onSaveOut(id, labor, repairService, repairComment);
+          onCheckout={async (id, labor) => {
+            await onSaveOut(id, labor);
             setActiveReceiptSession(null);
           }}
         />

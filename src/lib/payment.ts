@@ -10,9 +10,17 @@ export function parsePayment(input: string): number | null {
   return Number.isSafeInteger(amount) ? amount : null;
 }
 
+const wholeNumberFormatter = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 });
+
+export function formatWholeNumber(value: number): string {
+  return wholeNumberFormatter.format(value);
+}
+
 export function formatPayment(paidPiastres: number, language: "en" | "ar"): string {
   return new Intl.NumberFormat(language === "ar" ? "ar-EG" : "en-EG", {
     style: "currency",
     currency: "EGP",
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 0,
   }).format(paidPiastres / 100);
 }

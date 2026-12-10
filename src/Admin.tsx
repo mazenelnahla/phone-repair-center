@@ -23,6 +23,7 @@ import {
 } from "./components/ui/Icons";
 import { addPhoneBrand, loadPhoneBrands, removePhoneBrand } from "./DataHandle/phoneBrands";
 import type { MenuItem } from "./DataHandle/storage";
+import { formatWholeNumber } from "./lib/payment";
 
 interface StationItem {
   id: number;
@@ -524,7 +525,7 @@ export default function AdminPage() {
                 minWidth: 100,
                 sortable: true,
                 accessor: (item) => item.price,
-                render: (item) => `${item.price} EGP`,
+                render: (item) => `${formatWholeNumber(item.price)} EGP`,
               },
               {
                 key: "stock",

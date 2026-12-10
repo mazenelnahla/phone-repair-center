@@ -5,17 +5,15 @@ import Dialog, { DialogHeader, DialogTitle, DialogDescription } from "../ui/Dial
 import { Smartphone, Package, X, Check, UserCheck, Printer } from "lucide-react";
 import { DataRecord, fetchSessionOrders, SessionOrder } from "../../DataHandle/storage";
 import AddSnackDialog from "./AddSnackDialog";
-import { formatPayment } from "../../lib/payment";
+import { formatWholeNumber, formatPayment } from "../../lib/payment";
 import { useLanguage } from "../../context/LanguageContext";
 
 interface DetailedSessionReceiptProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   session: DataRecord | null;
-  onCheckout?: (id: number, labor: number, repairService: string, repairComment: string) => Promise<void>;
-  onSaveDraft?: (id: number, labor: number, repairService: string, repairComment: string) => Promise<void>;
+  onCheckout?: (id: number, labor: number) => Promise<void>;
   onSaveComment?: (id: number, comment: string) => Promise<void>;
-  onSaveService?: (id: number, service: string) => Promise<void>;
 }
 
 export default function DetailedSessionReceipt({
@@ -23,27 +21,21 @@ export default function DetailedSessionReceipt({
   onOpenChange,
   session,
   onCheckout,
-  onSaveDraft,
   onSaveComment,
-  onSaveService,
 }: DetailedSessionReceiptProps) {
   const { language, isRtl, t } = useLanguage();
   const isAr = language === "ar";
   const [orders, setOrders] = useState<SessionOrder[]>([]);
   const [laborInput, setLaborInput] = useState("");
-  const [repairService, setRepairService] = useState("");
-  const [editingService, setEditingService] = useState(false);
   const [commentDraft, setCommentDraft] = useState("");
   const [editingComment, setEditingComment] = useState(false);
   const [ordersLoaded, setOrdersLoaded] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [draftSaved, setDraftSaved] = useState(false);
   const [saveError, setSaveError] = useState("");
   const [snackDialogOpen, setSnackDialogOpen] = useState(false);
   const storedPrice = Number(session?.hourlyRate) || 0;
   const suggestedLabor = Math.max(0, Math.round(storedPrice));
   const repairComment = session?.notes?.trim() || session?.Notes?.trim() || "";
-  const savedService = session?.gameType?.trim() || session?.ModelName?.trim() || "";
 
   const loadOrders = async () => {
     if (!session) return;
@@ -61,14 +53,12 @@ export default function DetailedSessionReceipt({
   useEffect(() => {
     if (open && session) {
       setLaborInput(String(suggestedLabor));
-      setRepairService(savedService);
-      setEditingService(false);
       setCommentDraft(repairComment);
       setEditingComment(false);
       setSaveError("");
       loadOrders();
     }
-  }, [open, session, suggestedLabor, repairComment, savedService]);
+  }, [open, session, suggestedLabor, repairComment]);
 
   if (!open || !session) return null;
 
@@ -87,7 +77,7 @@ export default function DetailedSessionReceipt({
     ? Math.max(0, Math.round(Number(grandTotal.toFixed(2)) * 100) - (session.paidPiastres ?? 0))
     : null;
   const canEditComment = closed && Boolean(onSaveComment);
-  const commentLabel = isAr ? "ملاحظات الإصلاح" : "Repair Comment";
+  const commentLabel = t("repairComment");
 
   async function handleConfirmCheckout() {
     if (!session || !onCheckout || saving || !ordersLoaded) return;
@@ -95,15 +85,10 @@ export default function DetailedSessionReceipt({
       setSaveError(isAr ? "أدخل أجرة الإصلاح بالجنيهات الصحيحة." : "Enter the labor charge in whole EGP.");
       return;
     }
-    const service = repairService.trim();
-    if (!service) {
-      setSaveError(isAr ? "أدخل خدمة الإصلاح التي تم تنفيذها." : "Enter the repair service performed.");
-      return;
-    }
     setSaving(true);
     setSaveError("");
     try {
-      await onCheckout(session.id, labor, service, commentDraft.trim());
+      await onCheckout(session.id, labor);
     } catch {
       setSaveError(isAr ? "تعذر إتمام التسليم." : "Could not complete pickup.");
     } finally {
@@ -119,41 +104,7 @@ export default function DetailedSessionReceipt({
       await onSaveComment(session.id, commentDraft.trim());
       setEditingComment(false);
     } catch {
-      setSaveError(isAr ? "تعذر حفظ ملاحظات الإصلاح." : "Could not save the repair comment.");
-    } finally {
-      setSaving(false);
-    }
-  }
-
-  async function handleSaveDraft() {
-    if (!session || !onSaveDraft || saving) return;
-    if (!validLabor) {
-      setSaveError(isAr ? "أدخل أجرة الإصلاح بالجنيهات الصحيحة." : "Enter the labor charge in whole EGP.");
-      return;
-    }
-    setDraftSaved(false);
-    setSaving(true);
-    setSaveError("");
-    try {
-      await onSaveDraft(session.id, labor, repairService.trim(), commentDraft.trim());
-      setDraftSaved(true);
-    } catch {
-      setSaveError(isAr ? "تعذر حفظ مسودة الإصلاح." : "Could not save the repair draft.");
-    } finally {
-      setSaving(false);
-    }
-  }
-
-  async function handleSaveService() {
-    const service = repairService.trim();
-    if (!session || !onSaveService || !service || saving) return;
-    setSaving(true);
-    setSaveError("");
-    try {
-      await onSaveService(session.id, service);
-      setEditingService(false);
-    } catch {
-      setSaveError(isAr ? "تعذر حفظ خدمة الإصلاح." : "Could not save the repair service.");
+      setSaveError(t("repairCommentSaveError"));
     } finally {
       setSaving(false);
     }
@@ -207,12 +158,15 @@ export default function DetailedSessionReceipt({
                     </DialogDescription>
                   </div>
                 </div>
-                <button
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="icon"
+                  aria-label={isAr ? "إغلاق" : "Close"}
                   onClick={() => onOpenChange(false)}
-                  className="p-2 rounded-lg text-slate-400 light:text-slate-600 hover:text-white light:hover:text-slate-900 hover:bg-slate-800 light:hover:bg-slate-100 transition-colors"
                 >
-                  <X className="w-5 h-5" />
-                </button>
+                  <X className="w-5 h-5" aria-hidden="true" />
+                </Button>
               </div>
             </DialogHeader>
 
@@ -245,57 +199,7 @@ export default function DetailedSessionReceipt({
                 {(session.sessionNotes || session.issue) && (
                   <p className="mt-2 whitespace-pre-wrap break-words"><strong>{t("colIssue")}</strong> · {session.sessionNotes || session.issue}</p>
                 )}
-                {(canCheckout || editingService) && (
-                  <div className="no-print mt-3 border-t app-shell-divider pt-2">
-                    <label htmlFor="completed-repair-service" className="block font-semibold">{t("colModel")}</label>
-                    <textarea
-                      id="completed-repair-service"
-                      rows={2}
-                      required
-                      disabled={saving}
-                      value={repairService}
-                      onChange={(event) => {
-                        setRepairService(event.target.value);
-                        setDraftSaved(false);
-                      }}
-                      placeholder={isAr ? "مثال: تم استبدال الشاشة" : "e.g. Replaced the screen"}
-                      className="mt-1 w-full rounded-lg border app-shell-divider bg-[var(--shell-workspace)] p-2"
-                    />
-                    {editingService && (
-                      <div className="flex gap-2">
-                        <Button type="button" size="sm" disabled={saving || !repairService.trim()} onClick={handleSaveService}>{t("save")}</Button>
-                        <Button type="button" size="sm" disabled={saving} onClick={() => setEditingService(false)}>{t("cancel")}</Button>
-                      </div>
-                    )}
-                  </div>
-                )}
-                {!canCheckout && !editingService && (
-                  <section className="mt-3 border-t app-shell-divider pt-2">
-                    <div className="flex items-center justify-between gap-2">
-                      <h3 className="font-semibold">{t("colModel")}</h3>
-                      {closed && onSaveService && !savedService && (
-                        <button
-                          type="button"
-                          className="no-print text-xs font-semibold underline"
-                          onClick={() => {
-                            setRepairService("");
-                            setEditingService(true);
-                            setSaveError("");
-                          }}
-                        >
-                          {isAr ? "إضافة خدمة الإصلاح" : "Add Repair Service"}
-                        </button>
-                      )}
-                    </div>
-                    <p className="mt-1 whitespace-pre-wrap break-words">
-                      {savedService || (isAr ? "لا توجد خدمة إصلاح مسجلة." : "No repair service recorded.")}
-                    </p>
-                  </section>
-                )}
-                {canCheckout && repairService.trim() && (
-                  <p className="hidden whitespace-pre-wrap break-words print:block"><strong>{t("colModel")}</strong> · {repairService.trim()}</p>
-                )}
-                {(canCheckout || (canEditComment && editingComment)) && (
+                {canEditComment && editingComment && (
                   <div className="no-print mt-3 border-t app-shell-divider pt-2">
                     <label htmlFor="receipt-repair-comment" className="block font-semibold">{commentLabel}</label>
                     <textarea
@@ -303,18 +207,13 @@ export default function DetailedSessionReceipt({
                       rows={2}
                       value={commentDraft}
                       disabled={saving}
-                      onChange={(event) => {
-                        setCommentDraft(event.target.value);
-                        setDraftSaved(false);
-                      }}
+                      onChange={(event) => setCommentDraft(event.target.value)}
                       className="mt-1 w-full rounded-lg border app-shell-divider bg-[var(--shell-workspace)] p-2"
                     />
-                    {editingComment && (
-                      <div className="flex gap-2">
-                        <Button type="button" size="sm" disabled={saving} onClick={handleSaveComment}>{t("save")}</Button>
-                        <Button type="button" size="sm" disabled={saving} onClick={() => setEditingComment(false)}>{t("cancel")}</Button>
-                      </div>
-                    )}
+                    <div className="flex gap-2">
+                      <Button type="button" size="sm" disabled={saving} onClick={handleSaveComment}>{t("save")}</Button>
+                      <Button type="button" variant="outline" size="sm" disabled={saving} onClick={() => setEditingComment(false)}>{t("cancel")}</Button>
+                    </div>
                   </div>
                 )}
                 {!canCheckout && !editingComment && (
@@ -340,10 +239,10 @@ export default function DetailedSessionReceipt({
                     </p>
                   </div>
                 )}
-                {(canCheckout ? commentDraft.trim() : repairComment) && (
+                {repairComment && (
                   <div className="hidden print:block">
                     <h3 className="font-semibold">{commentLabel}</h3>
-                    <p className="whitespace-pre-wrap break-words">{canCheckout ? commentDraft.trim() : repairComment}</p>
+                    <p className="whitespace-pre-wrap break-words">{repairComment}</p>
                   </div>
                 )}
               </div>
@@ -355,13 +254,17 @@ export default function DetailedSessionReceipt({
                     <Package className="w-4 h-4 no-print" />
                     {isAr ? "قطع الغيار المستخدمة" : "Parts Used"}
                   </h4>
-                  {canCheckout && <button
-                    type="button"
-                    onClick={() => setSnackDialogOpen(true)}
-                    className="text-xs font-semibold text-amber-300 light:text-amber-800 hover:text-amber-200 bg-amber-500/20 light:bg-amber-100 px-2.5 py-1 rounded-lg border border-amber-500/30 light:border-amber-300 flex items-center gap-1 no-print"
-                  >
-                    {isAr ? "+ إضافة / تعديل الطلبات" : "+ Edit Parts"}
-                  </button>}
+                  {canCheckout && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="mini"
+                      onClick={() => setSnackDialogOpen(true)}
+                      className="no-print border-amber-500/60 bg-amber-500/20 text-amber-200 hover:bg-amber-500/30 light:border-amber-300 light:bg-amber-100 light:text-amber-800"
+                    >
+                      {isAr ? "+ إضافة / تعديل الطلبات" : "+ Edit Parts"}
+                    </Button>
+                  )}
                 </div>
 
                 {orders.length === 0 ? (
@@ -371,7 +274,7 @@ export default function DetailedSessionReceipt({
                     {orders.map((item) => (
                       <div key={item.id} className="flex justify-between text-xs text-slate-300 light:text-slate-800 print:text-black bg-slate-900/60 light:bg-white p-2 rounded border border-white/5 light:border-slate-200">
                         <span>{item.quantity}x {item.itemName}</span>
-                        <strong className="text-amber-300 light:text-amber-700 print:text-black">{item.price * item.quantity} {currencyLabel}</strong>
+                        <strong className="text-amber-300 light:text-amber-700 print:text-black">{formatWholeNumber(item.price * item.quantity)} {currencyLabel}</strong>
                       </div>
                     ))}
                   </div>
@@ -391,21 +294,18 @@ export default function DetailedSessionReceipt({
                       disabled={saving}
                       value={laborInput}
                       placeholder={String(suggestedLabor)}
-                      onChange={(event) => {
-                        setLaborInput(event.target.value);
-                        setDraftSaved(false);
-                      }}
+                      onChange={(event) => setLaborInput(event.target.value)}
                       className="w-24 rounded-md border app-shell-divider bg-[var(--shell-workspace)] px-2 py-1 text-end"
                     />
-                  ) : <strong>{ordersLoaded ? Number(labor.toFixed(2)) : "…"} {currencyLabel}</strong>}
+                  ) : <strong>{ordersLoaded ? formatWholeNumber(labor) : "…"} {currencyLabel}</strong>}
                 </div>
                 <div className="flex justify-between text-xs text-amber-300 light:text-amber-800">
                   <span>{isAr ? "إجمالي قطع الغيار:" : "Parts Total:"}</span>
-                  <span className="font-semibold text-amber-400 light:text-amber-800">+{partsTotal.toFixed(2)} {currencyLabel}</span>
+                  <span className="font-semibold text-amber-400 light:text-amber-800">+{formatWholeNumber(partsTotal)} {currencyLabel}</span>
                 </div>
                 <div className="border-t border-slate-500/30 light:border-slate-300 pt-2 flex justify-between items-center text-lg font-extrabold text-white light:text-slate-900">
                   <span className="text-white light:text-slate-900">{isAr ? "إجمالي الفاتورة النهائية:" : "Grand Total Bill:"}</span>
-                  <span className="text-2xl text-slate-400 light:text-slate-700 font-black">{ordersLoaded || closed ? grandTotal.toFixed(2) : "…"} {currencyLabel}</span>
+                  <span className="text-2xl text-slate-400 light:text-slate-700 font-black">{ordersLoaded || closed ? formatWholeNumber(grandTotal) : "…"} {currencyLabel}</span>
                 </div>
                 <div className="flex items-baseline justify-between gap-3 text-sm font-semibold text-slate-200 light:text-slate-900 print:text-black">
                   <span>{t("amountPaid")}</span>
@@ -422,35 +322,29 @@ export default function DetailedSessionReceipt({
               </div>
 
               {saveError && <p role="alert" className="text-sm text-red-400">{saveError}</p>}
-              {draftSaved && <p role="status" className="no-print text-sm">{isAr ? "تم حفظ المسودة. طلب الإصلاح ما زال مفتوحًا." : "Draft saved. The repair ticket is still open."}</p>}
               {/* Receipt Action Buttons */}
               <div className="flex flex-wrap items-center gap-2 pt-2 no-print">
                 <Button
                   type="button"
+                  variant="outline"
                   onClick={() => onOpenChange(false)}
-                  className="h-10 text-xs bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold"
                 >
                   {isAr ? "إلغاء" : "Cancel"}
                 </Button>
                 <Button
                   type="button"
+                  variant={canCheckout ? "secondary" : "primary"}
                   disabled={!ordersLoaded}
                   onClick={handlePrint}
-                  className="h-10 text-xs bg-blue-600 hover:bg-blue-700 text-white font-bold flex items-center justify-center gap-1.5 shadow-md shadow-blue-600/20 transition-colors"
                 >
                   <Printer className="w-4 h-4" />
                   {isAr ? "طباعة الفاتورة" : "Print Receipt"}
                 </Button>
-                {canCheckout && onSaveDraft && (
-                  <Button type="button" disabled={saving} onClick={handleSaveDraft} className="h-10 text-xs">
-                    {isAr ? "حفظ المسودة" : "Save Draft"}
-                  </Button>
-                )}
                 {canCheckout && <Button
                   type="button"
                   disabled={!ordersLoaded || saving}
                   onClick={handleConfirmCheckout}
-                  className="flex-1 h-10 text-xs bg-indigo-600 hover:bg-indigo-700 text-white font-bold flex items-center justify-center gap-2 shadow-lg shadow-slate-600/30"
+                  className="flex-1"
                 >
                   <Check className="w-4 h-4" />
                   {isAr ? "تأكيد التسليم" : "Confirm Pickup"}

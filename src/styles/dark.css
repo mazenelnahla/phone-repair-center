@@ -1,8 +1,13 @@
 /* Dark theme styles */
 
+html.dark button:is(.primary, .bg-indigo-600),
+html.dark a.bg-indigo-600 {
+  background-color: #2770cf;
+}
+
 html.dark button:is(.primary, .bg-indigo-600, .bg-indigo-500):hover:not(:disabled),
-html.dark aside a.bg-indigo-600:hover {
-  background-color: rgb(var(--indigo-700)) !important;
+html.dark a.bg-indigo-600:hover {
+  background-color: #3374cb !important;
 }
 
 :root {
@@ -27,6 +32,9 @@ html.dark {
   --indigo-600: 30 100 196;
   --indigo-700: 26 82 163;
   --shell-workspace: #181c24;
+  --button-border: #7889a3;
+  --button-secondary-bg: #283446;
+  --button-secondary-hover: #36465e;
   --shell-hover: rgb(var(--indigo-400) / 0.10);
   --shell-active-text: rgb(var(--indigo-300));
   --shell-active-accent: rgb(var(--indigo-400));

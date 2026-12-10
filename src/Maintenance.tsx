@@ -34,6 +34,7 @@ import {
   DataRecord,
 } from "./DataHandle/storage";
 import { useLanguage } from "./context/LanguageContext";
+import { formatWholeNumber } from "./lib/payment";
 
 export default function Maintenance() {
   const { t } = useLanguage();
@@ -227,7 +228,7 @@ export default function Maintenance() {
             </span>
           </div>
           <div className="text-2xl font-bold text-red-400 tracking-tight my-1 tabular-nums">
-            EGP {totalExpense.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+            EGP {formatWholeNumber(totalExpense)}
           </div>
           <p className="text-xs text-[var(--staff-muted)]">Automatically subtracted from Gross Profit</p>
         </motion.div>
@@ -392,7 +393,7 @@ export default function Maintenance() {
             accessor: (log) => Number(log.cost || 0),
             render: (log) => (
               <span className="font-extrabold text-red-400 tabular-nums whitespace-nowrap">
-                - EGP {Number(log.cost || 0).toFixed(2)}
+                - EGP {formatWholeNumber(Number(log.cost || 0))}
               </span>
             ),
           },

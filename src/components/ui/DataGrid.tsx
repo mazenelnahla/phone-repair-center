@@ -9,6 +9,7 @@ import {
   X,
 } from "lucide-react";
 import { useLanguage } from "../../context/LanguageContext";
+import { cn } from "../../lib/utils";
 
 export type DataGridAlign = "start" | "center" | "end";
 export type DataGridDensity = "compact" | "standard" | "comfortable";
@@ -65,6 +66,9 @@ export interface DataGridProps<T> {
   printHeader?: (filteredRows: T[]) => React.ReactNode;
   onFilteredDataChange?: (rows: T[]) => void;
   cardsOnSmallScreens?: boolean;
+  className?: string;
+  viewportClassName?: string;
+  viewportLabel?: string;
 }
 
 export function DataGrid<T>({
@@ -88,6 +92,9 @@ export function DataGrid<T>({
   printHeader,
   onFilteredDataChange,
   cardsOnSmallScreens = false,
+  className,
+  viewportClassName,
+  viewportLabel,
 }: DataGridProps<T>) {
   const { isRtl: isAr } = useLanguage();
   const direction = isAr ? "rtl" : "ltr";
@@ -302,10 +309,10 @@ export function DataGrid<T>({
   };
 
   return (
-    <div dir={direction} className="space-y-3">
+    <div dir={direction} className={cn("space-y-3", className)}>
       {/* DataGrid Toolbar (only shown when searchable, toolbarActions, or active filters/sort) */}
       {(searchable || toolbarActions || activeFilterCount > 0 || sortCol) && (
-        <div className="no-print flex flex-wrap items-center justify-between gap-2.5">
+        <div className="no-print flex shrink-0 flex-wrap items-center justify-between gap-2.5">
           <div className="flex flex-wrap items-center gap-2 flex-1 min-w-[200px]">
             {searchable && (
               <div className="relative flex-1 min-w-[180px] max-w-xs">
@@ -354,15 +361,20 @@ export function DataGrid<T>({
         </div>
       )}
 
-      {/* Main DataGrid Viewport — scrollable within full page height */}
+      {/* Scrollable grid viewport */}
       <div
         id={printId}
         ref={gridViewportRef}
-        className={`data-grid-viewport shell-scroll print:max-h-none print:overflow-visible print:border-0 ${
+        role={viewportLabel ? "region" : undefined}
+        aria-label={viewportLabel}
+        tabIndex={viewportLabel ? 0 : undefined}
+        className={cn(
+          "data-grid-viewport shell-scroll print:max-h-none print:overflow-visible print:border-0",
           cardsOnSmallScreens
             ? "lg:max-h-[calc(100dvh-260px)] lg:overflow-auto lg:border lg:border-[var(--data-grid-border)] lg:bg-[var(--shell-elevated)]"
-            : "max-h-[calc(100dvh-260px)] overflow-auto border border-[var(--data-grid-border)] bg-[var(--shell-elevated)]"
-        }`}
+            : "max-h-[calc(100dvh-260px)] overflow-auto border border-[var(--data-grid-border)] bg-[var(--shell-elevated)]",
+          viewportClassName,
+        )}
         style={{
           WebkitPrintColorAdjust: "exact",
           printColorAdjust: "exact",
@@ -381,7 +393,7 @@ export function DataGrid<T>({
           <div
             role="row"
             style={{ gridTemplateColumns }}
-            className={`sticky top-0 z-20 items-stretch border-b border-[var(--data-grid-border)] bg-[var(--data-grid-header)] select-none ${
+            className={`sticky top-0 z-20 items-stretch border-b border-[var(--data-grid-border)] bg-[var(--data-grid-header)] select-none print:static ${
               cardsOnSmallScreens ? "hidden lg:grid print:!grid" : "grid"
             }`}
           >

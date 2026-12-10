@@ -33,6 +33,7 @@ import DataGrid, { type DataGridColumn } from "./components/ui/DataGrid";
 import DeleteDialog from "./components/Dialog/DeleteDialog";
 import DataEntryDialog from "./components/Dialog/DataEntryDialog";
 import DetailedSessionReceipt from "./components/Dialog/DetailedSessionReceipt";
+import { formatWholeNumber } from "./lib/payment";
 
 type RecordItem = DataRecord;
 
@@ -98,10 +99,7 @@ export default function Reports() {
   }, [refreshData]);
 
   async function saveReceiptComment(id: number, notes: string) {
-    await saveReceiptDetails(id, { notes, Notes: notes });
-  }
-
-  async function saveReceiptDetails(id: number, changes: Partial<RecordItem>) {
+    const changes = { notes, Notes: notes };
     if (!(await updateRecord(id, changes))) throw new Error("Could not save the receipt details.");
     setReceiptRecord((record) => record?.id === id ? { ...record, ...changes } : record);
     setRecords((current) => current.map((record) => record.id === id ? { ...record, ...changes } : record));
@@ -217,9 +215,9 @@ export default function Reports() {
   }
 
   return (
-    <div className="space-y-6 pb-10">
+    <div className="flex h-full flex-col gap-3 sm:gap-5 print:block print:h-auto">
       {/* Unified Header & Controls */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-white/10 light:border-slate-200 pb-5">
+      <div className="flex shrink-0 flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-white/10 light:border-slate-200 pb-5">
         <div>
           <h1 className="text-2xl font-bold text-white light:text-slate-900 tracking-tight">
             {isAr ? "المالية والأرشيف" : "Finance & History"}
@@ -272,14 +270,14 @@ export default function Reports() {
       </div>
 
       {/* Financial KPI Cards */}
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+      <div className="grid shrink-0 grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-3">
         {/* Today */}
         <motion.div
           initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
-          className="relative overflow-hidden rounded-2xl bg-slate-900 light:bg-white border border-slate-500/30 light:border-slate-300 p-5"
+          className="relative overflow-hidden rounded-2xl bg-slate-900 light:bg-white border border-slate-500/30 light:border-slate-300 p-3 sm:p-5"
         >
-          <div className="flex items-center justify-between mb-1.5">
+          <div className="mb-1.5 flex flex-wrap items-center justify-between gap-1">
             <span className="text-xs font-bold uppercase tracking-wider text-slate-400 light:text-slate-700 flex items-center gap-1.5">
               <Clock className="w-3.5 h-3.5" /> {t("todaysNetProfit")}
             </span>
@@ -288,17 +286,17 @@ export default function Reports() {
             </span>
           </div>
           <div className="text-2xl sm:text-3xl font-extrabold text-white light:text-slate-900 my-1.5">
-            EGP {netToday.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+            EGP {formatWholeNumber(netToday)}
           </div>
           <div className="text-[11px] text-slate-400 light:text-slate-600 space-y-1 pt-2 border-t border-white/10 light:border-slate-200">
             <div className="flex justify-between">
               <span>{t("grossRevenue")}</span>
-              <span className="font-semibold text-slate-200 light:text-slate-900">EGP {todayGross.toFixed(2)}</span>
+              <span className="font-semibold text-slate-200 light:text-slate-900">EGP {formatWholeNumber(todayGross)}</span>
             </div>
             {todayExpense > 0 && (
               <div className="flex justify-between text-red-400 light:text-red-600">
                 <span>{t("equipmentRepairs")}</span>
-                <span className="font-semibold">- EGP {todayExpense.toFixed(2)}</span>
+                <span className="font-semibold">- EGP {formatWholeNumber(todayExpense)}</span>
               </div>
             )}
             <div className="flex justify-between text-slate-300 light:text-slate-700 font-semibold">
@@ -313,9 +311,9 @@ export default function Reports() {
           initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.04 }}
-          className="relative overflow-hidden rounded-2xl bg-slate-900 light:bg-white border border-white/15 light:border-slate-300 p-5"
+          className="relative overflow-hidden rounded-2xl bg-slate-900 light:bg-white border border-white/15 light:border-slate-300 p-3 sm:p-5"
         >
-          <div className="flex items-center justify-between mb-1.5">
+          <div className="mb-1.5 flex flex-wrap items-center justify-between gap-1">
             <span className="text-xs font-bold uppercase tracking-wider text-amber-400 light:text-amber-700 flex items-center gap-1.5">
               <Calendar className="w-3.5 h-3.5" /> {t("monthNetProfit")}
             </span>
@@ -324,17 +322,17 @@ export default function Reports() {
             </span>
           </div>
           <div className="text-2xl sm:text-3xl font-extrabold text-white light:text-slate-900 my-1.5">
-            EGP {netPeriod.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+            EGP {formatWholeNumber(netPeriod)}
           </div>
           <div className="text-[11px] text-slate-400 light:text-slate-600 space-y-1 pt-2 border-t border-white/10 light:border-slate-200">
             <div className="flex justify-between">
               <span>{t("grossRevenue")}</span>
-              <span className="font-semibold text-slate-200 light:text-slate-900">EGP {periodGross.toFixed(2)}</span>
+              <span className="font-semibold text-slate-200 light:text-slate-900">EGP {formatWholeNumber(periodGross)}</span>
             </div>
             {periodExpense > 0 && (
               <div className="flex justify-between text-red-400 light:text-red-600">
                 <span>{t("equipmentRepairs")}</span>
-                <span className="font-semibold">- EGP {periodExpense.toFixed(2)}</span>
+                <span className="font-semibold">- EGP {formatWholeNumber(periodExpense)}</span>
               </div>
             )}
             <div className="flex justify-between text-amber-300 light:text-amber-700 font-semibold">
@@ -344,7 +342,12 @@ export default function Reports() {
           </div>
         </motion.div>
 
-        <section className="min-w-0 rounded-2xl border border-white/15 bg-slate-900 p-5 light:border-slate-300 light:bg-white md:col-span-2 xl:col-span-1">
+        <motion.section
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.08 }}
+          className="col-span-2 min-w-0 rounded-2xl border border-white/15 bg-slate-900 p-3 light:border-slate-300 light:bg-white sm:p-5 xl:col-span-1"
+        >
           <h2 className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-indigo-400 light:text-indigo-700">
             <User className="h-3.5 w-3.5" aria-hidden="true" />
             {t("techProfitTitle")}
@@ -371,23 +374,23 @@ export default function Reports() {
                         {tech.name}
                       </span>
                       <span className="block text-[10px] leading-tight text-slate-400 light:text-slate-600">
-                        {tech.count} {t("sessionsCount")} · {percent.toFixed(1)}%
+                        {tech.count} {t("sessionsCount")} · {formatWholeNumber(percent)}%
                       </span>
                     </div>
                     <span className="shrink-0 whitespace-nowrap font-semibold tabular-nums text-indigo-400 light:text-indigo-700">
-                      EGP {tech.total.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                      EGP {formatWholeNumber(tech.total)}
                     </span>
                   </li>
                 );
               })}
             </ol>
           )}
-        </section>
+        </motion.section>
       </div>
 
       {/* Session History */}
-      <div className="min-w-0 rounded-2xl bg-slate-900/90 light:bg-white border border-white/10 light:border-slate-300 p-5 space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-white/10 light:border-slate-200 pb-4">
+      <div className="flex min-h-56 min-w-0 flex-1 flex-col gap-3 rounded-2xl bg-slate-900/90 light:bg-white border border-white/10 light:border-slate-300 p-3 sm:min-h-44 sm:gap-4 sm:p-5 print:block">
+        <div className="flex shrink-0 flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-white/10 light:border-slate-200 pb-4">
           <div className="relative flex-1 max-w-sm">
             <Input
               className="w-full h-10 text-sm pl-9"
@@ -442,7 +445,6 @@ export default function Reports() {
         open={!!receiptRecord}
         onOpenChange={(open) => !open && setReceiptRecord(null)}
         onSaveComment={saveReceiptComment}
-        onSaveService={(id, service) => saveReceiptDetails(id, { gameType: service, ModelName: service })}
       />
 
       <DeleteDialog
@@ -699,13 +701,15 @@ export function PrintTable({
         minWidth: 110,
         flex: 0.9,
         accessor: (r) => parsePrice(r.MaintinancePrice),
-        filterFn: (r, filterText) =>
-          String(r.MaintinancePrice || "")
-            .toLowerCase()
-            .includes(filterText.toLowerCase()),
+        filterFn: (r, filterText) => {
+          const price = r.MaintinancePrice || "";
+          const query = filterText.toLowerCase();
+          return String(price).toLowerCase().includes(query)
+            || Boolean(price && formatWholeNumber(parsePrice(price)).includes(query));
+        },
         render: (r) => (
           <span className="font-extrabold text-indigo-400 light:text-indigo-600 tabular-nums whitespace-nowrap">
-            {r.MaintinancePrice ? `EGP ${r.MaintinancePrice}` : "—"}
+            {r.MaintinancePrice ? `EGP ${formatWholeNumber(parsePrice(r.MaintinancePrice))}` : "—"}
           </span>
         ),
       },
@@ -796,7 +800,9 @@ export function PrintTable({
       onPageChange={setPage}
       defaultPageSize={PAGE_SIZE}
       searchable={false}
-      cardsOnSmallScreens
+      className="flex min-h-0 flex-1 flex-col print:block"
+      viewportClassName="min-h-0 max-h-none flex-1 overscroll-contain"
+      viewportLabel={language === "ar" ? "سجل الإصلاحات" : "Repair history"}
       defaultDensity="compact"
       onRowClick={onRowClick}
       printId="print-area"
@@ -813,7 +819,7 @@ export function PrintTable({
             <div className="text-xs text-slate-700">
               Total Revenue:{" "}
               <span className="font-bold text-slate-700">
-                EGP {totalProfit.toFixed(2)}
+                EGP {formatWholeNumber(totalProfit)}
               </span>
             </div>
           </div>

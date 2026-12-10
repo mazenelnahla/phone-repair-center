@@ -137,17 +137,18 @@ router.put("/sessions/:id/pickup/draft", (req, res) => {
   if (!Number.isSafeInteger(labor) || labor < 0) {
     return res.status(400).json({ error: "Enter the labor charge in whole EGP." });
   }
-  if (typeof repairService !== "string" || typeof repairComment !== "string") {
+  if ((repairService !== undefined && typeof repairService !== "string") ||
+      (repairComment !== undefined && typeof repairComment !== "string")) {
     return res.status(400).json({ error: "Enter valid repair details." });
   }
 
   const db = getDb();
   const ticket = db.prepare(`
     UPDATE sessions
-    SET hourlyRate = ?, gameType = ?, notes = ?
+    SET hourlyRate = ?, gameType = COALESCE(?, gameType), notes = COALESCE(?, notes)
     WHERE id = ? AND archivedAt IS NULL AND TRIM(COALESCE(endTime, '')) = ''
     RETURNING *
-  `).get(String(labor), repairService.trim(), repairComment.trim(), req.params.id);
+  `).get(String(labor), repairService?.trim() ?? null, repairComment?.trim() ?? null, req.params.id);
   if (ticket) return res.json(formatSession(ticket));
   const existing = db.prepare("SELECT archivedAt FROM sessions WHERE id = ?").get(req.params.id);
   if (!existing) return res.status(404).json({ error: "Repair ticket not found." });
@@ -161,8 +162,9 @@ router.post("/sessions/:id/pickup", (req, res) => {
   if (!Number.isSafeInteger(labor) || labor < 0) {
     return res.status(400).json({ error: "Enter the labor charge in whole EGP." });
   }
-  const service = typeof repairService === "string" ? repairService.trim() : "";
-  if (!service) return res.status(400).json({ error: "Enter the repair service performed." });
+  if (repairService !== undefined && (typeof repairService !== "string" || !repairService.trim())) {
+    return res.status(400).json({ error: "Enter the repair service performed." });
+  }
   if (repairComment !== undefined && typeof repairComment !== "string") {
     return res.status(400).json({ error: "Enter a valid repair comment." });
   }
@@ -177,6 +179,7 @@ router.post("/sessions/:id/pickup", (req, res) => {
     ).get(id);
     const endTime = new Date().toISOString();
     const hourlyRate = (labor + total).toFixed(2);
+    const service = repairService?.trim() ?? ticket.gameType;
     const notes = repairComment?.trim() ?? ticket.notes;
     db.prepare("UPDATE sessions SET endTime = ?, hourlyRate = ?, gameType = ?, notes = ? WHERE id = ?")
       .run(endTime, hourlyRate, service, notes, id);

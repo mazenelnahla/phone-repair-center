@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { DataRecord } from "../../DataHandle/storage";
 import { formatPayment, parsePayment } from "../../lib/payment";
 import { useLanguage } from "../../context/LanguageContext";
+import Button from "../ui/Button";
 import Dialog, { DialogDescription, DialogHeader, DialogTitle } from "../ui/Dialog";
 
 interface CaseDetailsDialogProps {
@@ -14,7 +15,7 @@ export default function CaseDetailsDialog({ session, onClose, onSavePayment }: C
   const { t, language } = useLanguage();
   const paidPiastres = session.paidPiastres;
   const [paymentInput, setPaymentInput] = useState(
-    paidPiastres == null ? "" : (paidPiastres / 100).toFixed(2)
+    paidPiastres == null ? "" : String(paidPiastres / 100)
   );
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<"invalidPaymentAmount" | "paymentSaveError" | null>(null);
@@ -36,7 +37,7 @@ export default function CaseDetailsDialog({ session, onClose, onSavePayment }: C
     setSaving(true);
     try {
       await onSavePayment(session.id, amount);
-      setPaymentInput((amount / 100).toFixed(2));
+      setPaymentInput(String(amount / 100));
     } catch {
       setError("paymentSaveError");
     } finally {
@@ -51,15 +52,9 @@ export default function CaseDetailsDialog({ session, onClose, onSavePayment }: C
           <DialogTitle>{t("caseDetails")} #{session.id}</DialogTitle>
           <DialogDescription>{session.stationType} {session.stationName}</DialogDescription>
         </div>
-        <button
-          type="button"
-          autoFocus
-          onClick={onClose}
-          disabled={saving}
-          className="rounded-lg border app-shell-divider px-3 py-2 text-sm hover:bg-[var(--shell-hover)]"
-        >
+        <Button type="button" variant="outline" autoFocus onClick={onClose} disabled={saving}>
           {t("closeCaseDetails")}
-        </button>
+        </Button>
       </DialogHeader>
 
       <dl className="grid grid-cols-2 gap-4 text-sm">
@@ -97,9 +92,9 @@ export default function CaseDetailsDialog({ session, onClose, onSavePayment }: C
             }}
             className="min-w-0 flex-1 rounded-lg border app-shell-divider px-3 py-2 text-sm"
           />
-          <button type="submit" disabled={saving} className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-60">
+          <Button type="submit" disabled={saving}>
             {t("save")}
-          </button>
+          </Button>
         </div>
         {error && <p role="alert" className="text-sm text-red-300 light:text-red-800">{t(error)}</p>}
       </form>

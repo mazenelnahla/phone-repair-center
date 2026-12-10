@@ -15,6 +15,7 @@ import {
   SessionOrder,
   DataRecord,
 } from "../../DataHandle/storage";
+import { formatWholeNumber } from "../../lib/payment";
 
 interface AddSnackDialogProps {
   open: boolean;
@@ -269,7 +270,7 @@ export default function AddSnackDialog({
                         <div className="min-w-0 break-words">
                           <div className="text-xs font-bold text-white light:text-slate-900">{item.name}</div>
                           <div className="flex flex-wrap gap-x-2 text-[11px] font-semibold tabular-nums text-amber-400 light:text-amber-700">
-                            <span className="whitespace-nowrap">{item.price} EGP</span>
+                            <span className="whitespace-nowrap">{formatWholeNumber(item.price)} EGP</span>
                             <span>{item.stock ? `${item.stock} in stock` : "Out of stock"}</span>
                           </div>
                         </div>
@@ -352,7 +353,7 @@ export default function AddSnackDialog({
                           <span className="min-w-0 break-words font-medium text-slate-200 light:text-slate-900">{order.itemName}</span>
                         </div>
                         <div className="flex items-center gap-2 whitespace-nowrap tabular-nums">
-                          <span className="font-bold text-slate-400 light:text-slate-700">{order.price * order.quantity} EGP</span>
+                          <span className="font-bold text-slate-400 light:text-slate-700">{formatWholeNumber(order.price * order.quantity)} EGP</span>
                           <button
                             type="button"
                             onClick={() => handleUpdateOrderQuantity(order, 0)}
@@ -373,7 +374,7 @@ export default function AddSnackDialog({
               <div className="border-t border-white/10 light:border-slate-200 pt-3 mt-3">
                 <div className="flex items-center justify-between gap-2 text-sm font-bold tabular-nums">
                   <span className="text-slate-300 light:text-slate-700">Parts total</span>
-                  <span className="text-amber-400 light:text-amber-700 text-base">{ordersTotal} EGP</span>
+                  <span className="text-amber-400 light:text-amber-700 text-base">{formatWholeNumber(ordersTotal)} EGP</span>
                 </div>
                 <Button
                   onClick={() => onOpenChange(false)}

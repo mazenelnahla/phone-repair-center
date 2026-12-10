@@ -3,8 +3,9 @@ import { Smartphone, Timer, CheckCircle2, Wallet, AlertTriangle } from "lucide-r
 import { Link } from "react-router-dom";
 import StationGrid from "./components/StationGrid";
 import DataEntryDialog from "./components/Dialog/DataEntryDialog";
-import { load, completePickup, DataRecord, fetchMenuItems, MenuItem, isActiveRepair, setRepairArchived, saveRepairPayment } from "./DataHandle/storage";
+import { load, completePickup, DataRecord, fetchMenuItems, MenuItem, isActiveRepair, setRepairArchived, saveRepairPayment, updateRecord } from "./DataHandle/storage";
 import { useLanguage } from "./context/LanguageContext";
+import { formatWholeNumber } from "./lib/payment";
 
 export default function HomePage() {
   const { t, language } = useLanguage();
@@ -48,8 +49,8 @@ export default function HomePage() {
     return () => window.clearInterval(timer);
   }, []);
 
-  async function saveOut(id: number, labor: number, repairService: string, repairComment: string) {
-    await completePickup(id, labor, repairService, repairComment);
+  async function saveOut(id: number, labor: number) {
+    await completePickup(id, labor);
     await refreshRecords();
   }
 
@@ -61,6 +62,11 @@ export default function HomePage() {
   async function recordPayment(id: number, paidPiastres: number) {
     const updated = await saveRepairPayment(id, paidPiastres);
     setItems((current) => current.map((record) => record.id === id ? { ...record, paidPiastres: updated.paidPiastres } : record));
+  }
+
+  async function saveRepairComment(id: number, notes: string) {
+    if (!(await updateRecord(id, { notes }))) throw new Error("Could not save the repair comment.");
+    setItems((current) => current.map((record) => record.id === id ? { ...record, notes, Notes: notes } : record));
   }
 
   const today = new Date().toLocaleDateString();
@@ -89,7 +95,7 @@ export default function HomePage() {
     },
     {
       label: t("todaysRevenue"),
-      value: `EGP ${revenue.toFixed(2)}`,
+      value: `EGP ${formatWholeNumber(revenue)}`,
       Icon: Wallet,
       tone: "amber",
     },
@@ -155,6 +161,7 @@ export default function HomePage() {
         onSaveOut={saveOut}
         onArchiveChange={changeArchiveStatus}
         onSavePayment={recordPayment}
+        onSaveComment={saveRepairComment}
       />
 
       <DataEntryDialog

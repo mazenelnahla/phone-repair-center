@@ -93,7 +93,7 @@ export async function saveRepairPayment(id: number, paidPiastres: number): Promi
   return response.json();
 }
 
-export async function completePickup(id: number, labor: number, repairService: string, repairComment: string): Promise<void> {
+export async function completePickup(id: number, labor: number, repairService?: string, repairComment?: string): Promise<void> {
   const response = await fetch(`${API_URL}/sessions/${id}/pickup`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -101,17 +101,6 @@ export async function completePickup(id: number, labor: number, repairService: s
   });
   if (!response.ok) throw new Error("Could not complete pickup");
   cache = null;
-}
-
-export async function savePickupDraft(id: number, labor: number, repairService: string, repairComment: string): Promise<SessionRecord> {
-  const response = await fetch(`${API_URL}/sessions/${id}/pickup/draft`, {
-    method: "PUT",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ labor, repairService, repairComment }),
-  });
-  const draft = await readPartsResponse(response);
-  cache = null;
-  return draft;
 }
 
 export async function updateRecord(id: number, data: Partial<SessionRecord>): Promise<boolean> {
