@@ -1,10 +1,17 @@
 import React, { useState, useEffect } from "react";
-import { User, Mail, Lock, Check, CheckCircle, AlertCircle, Save, Palette, Volume2 } from "lucide-react";
+import { User, Mail, Lock, Check, CheckCircle, AlertCircle, Save, Palette, Type, Volume2 } from "lucide-react";
 import Button from "./components/ui/Button";
 import Input from "./components/ui/Input";
 import Label from "./components/ui/Label";
 import { useLanguage } from "./context/LanguageContext";
 import { AVATAR_COLORS, getAvatarColorClass } from "./lib/avatarColors";
+import {
+  applyFontScale,
+  DEFAULT_FONT_SCALE,
+  getStoredFontScale,
+  MAX_FONT_SCALE,
+  MIN_FONT_SCALE,
+} from "./lib/fontScale";
 import { setAlertsEnabledStorage, useAlertSoundsEnabled } from "./lib/requestNotifier";
 
 export default function Profile() {
@@ -20,6 +27,7 @@ export default function Profile() {
   const [name, setName] = useState(initialName);
   const [email, setEmail] = useState(initialEmail);
   const [avatarColor, setAvatarColor] = useState(initialColor);
+  const [fontScale, setFontScale] = useState(getStoredFontScale);
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
 
@@ -153,6 +161,41 @@ export default function Profile() {
               </button>
             </div>
           </fieldset>
+          <section aria-labelledby="profile-font-heading" className="border-t app-shell-divider pt-4">
+            <h2 id="profile-font-heading" className="text-sm font-semibold">
+              <label htmlFor="profile-font-scale" className="flex items-center gap-2">
+                <Type className="h-4 w-4 shrink-0 text-[var(--shell-active-text)]" aria-hidden="true" />
+                {isArabic ? "حجم خط الواجهة" : "Display Font Size"}
+              </label>
+            </h2>
+            <div className="mt-2 flex items-center gap-3">
+              <input
+                id="profile-font-scale"
+                type="range"
+                min={MIN_FONT_SCALE}
+                max={MAX_FONT_SCALE}
+                step={5}
+                value={fontScale}
+                aria-valuetext={`${fontScale}%`}
+                onChange={(event) => setFontScale(applyFontScale(Number(event.target.value)))}
+                className="min-w-0 flex-1 accent-[var(--shell-active-accent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--shell-active-accent)]"
+              />
+              <bdi className="shrink-0 text-sm font-semibold tabular-nums">{fontScale}%</bdi>
+            </div>
+            <div className="mt-2 flex flex-wrap gap-2">
+              {[95, DEFAULT_FONT_SCALE, 110, 120].map((preset) => (
+                <button
+                  key={preset}
+                  type="button"
+                  aria-pressed={fontScale === preset}
+                  onClick={() => setFontScale(applyFontScale(preset))}
+                  className={`${preferenceClass} flex-1 basis-14 tabular-nums`}
+                >
+                  <bdi>{preset}%</bdi>
+                </button>
+              ))}
+            </div>
+          </section>
           <section aria-labelledby="profile-sounds-heading" className="border-t app-shell-divider pt-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 id="profile-sounds-heading" className="flex items-center gap-2 text-sm font-semibold">

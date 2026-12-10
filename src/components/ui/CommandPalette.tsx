@@ -7,7 +7,6 @@ import {
   Globe,
   Moon,
   PanelLeft,
-  PanelRight,
   Search,
   Shield,
   Sun,
@@ -33,7 +32,6 @@ interface CommandPaletteProps {
   theme: "dark" | "light";
   toggleTheme: () => void;
   toggleSidebar: () => void;
-  toggleRightPanel: () => void;
 }
 
 export function CommandPalette({
@@ -43,7 +41,6 @@ export function CommandPalette({
   theme,
   toggleTheme,
   toggleSidebar,
-  toggleRightPanel,
 }: CommandPaletteProps) {
   const { language, toggleLanguage, t } = useLanguage();
   const navigate = useNavigate();
@@ -143,18 +140,10 @@ export function CommandPalette({
         Icon: PanelLeft,
         action: toggleSidebar,
       },
-      {
-        id: "act-right",
-        label: isAr ? "إظهار/إخفاء لوحة المعلومات" : "Toggle Context Panel",
-        group: actionGroup,
-        keywords: "right panel context inspector",
-        Icon: PanelRight,
-        action: toggleRightPanel,
-      }
     );
 
     return list;
-  }, [isAdmin, isAr, navigate, t, theme, toggleLanguage, toggleRightPanel, toggleSidebar, toggleTheme]);
+  }, [isAdmin, isAr, navigate, t, theme, toggleLanguage, toggleSidebar, toggleTheme]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();

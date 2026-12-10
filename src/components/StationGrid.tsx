@@ -22,6 +22,7 @@ interface StationGridProps {
 
 export default function StationGrid({ sessions, onRefresh, onSaveOut, onArchiveChange, onSavePayment, onSaveComment }: StationGridProps) {
   const { t } = useLanguage();
+  const isAdmin = localStorage.getItem("isAdmin") === "true";
   const [detailsId, setDetailsId] = useState<number | null>(null);
   const details = sessions.find((session) => session.id === detailsId);
   const commentTrigger = useRef<HTMLButtonElement | null>(null);
@@ -252,14 +253,14 @@ export default function StationGrid({ sessions, onRefresh, onSaveOut, onArchiveC
                 : "flex max-w-full flex-wrap items-center gap-2"}>
                 {!showArchived && (
                   <>
-                    <button
+                    {isAdmin && <button
                       type="button"
                       onClick={() => setSnackSession(session)}
                       className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg border border-amber-500/60 bg-amber-500/20 px-2.5 text-xs font-bold text-amber-200 transition-colors hover:bg-amber-500 hover:text-black light:border-amber-300 light:bg-amber-100 light:text-amber-900"
                     >
                       <Package className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                       {t("addSnacksBtn")}
-                    </button>
+                    </button>}
                     <Button type="button" size="mini" onClick={() => setActiveReceiptSession(session)} className="h-9">
                       <CheckCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                       {t("checkout")}
@@ -317,7 +318,7 @@ export default function StationGrid({ sessions, onRefresh, onSaveOut, onArchiveC
         />
       )}
 
-      {snackSession && (
+      {isAdmin && snackSession && (
         <AddSnackDialog
           open={!!snackSession}
           onOpenChange={(op) => !op && setSnackSession(null)}

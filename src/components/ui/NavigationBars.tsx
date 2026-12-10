@@ -9,7 +9,6 @@ import {
   LogOut,
   Menu,
   PanelLeft,
-  PanelRight,
   Search,
   TrendingUp,
   User,
@@ -22,8 +21,6 @@ interface HeaderNavbarProps {
   sidebarOpen: boolean;
   onOpenCommand: () => void;
   onToggleSidebar: () => void;
-  onToggleRightPanel: () => void;
-  rightPanelOpen: boolean;
   theme: "dark" | "light";
   themePreference: "system" | "light" | "dark";
   onSelectTheme: (pref: "system" | "light" | "dark") => void;
@@ -37,8 +34,6 @@ export function HeaderNavbar({
   sidebarOpen,
   onOpenCommand,
   onToggleSidebar,
-  onToggleRightPanel,
-  rightPanelOpen,
   theme,
   themePreference,
   onSelectTheme,
@@ -84,6 +79,8 @@ export function HeaderNavbar({
         return t("jobs");
       case "/reports":
         return isAr ? "المالية والأرشيف" : "Finance & History";
+      case "/parts":
+        return t("partsCatalog");
       case "/maintenance":
         return t("maintenanceNav");
       case "/users":
@@ -145,18 +142,6 @@ export function HeaderNavbar({
             <Search className="h-[18px] w-[18px]" />
             <span className="hidden text-xs font-medium xl:inline">{isAr ? "انتقال سريع" : "Quick jump"}</span>
           </button>
-          <button
-            type="button"
-            onClick={onToggleRightPanel}
-            data-active={rightPanelOpen ? "true" : "false"}
-            className="app-shell-btn hidden h-8 w-8 items-center justify-center rounded-lg xl:flex"
-            aria-expanded={rightPanelOpen}
-            aria-label={isAr ? "لوحة الحالة المباشرة" : "Live status panel"}
-            title={isAr ? "لوحة الحالة المباشرة" : "Live status panel (])"}
-          >
-            <PanelRight className="h-4 w-4" />
-          </button>
-
           <div className="app-shell-navbar-divider mx-0.5 hidden h-4 w-px bg-[var(--shell-border)] sm:block" aria-hidden="true" />
 
           {/* User Avatar Dropdown */}

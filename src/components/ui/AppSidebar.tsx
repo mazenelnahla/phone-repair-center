@@ -4,6 +4,7 @@ import { NavLink } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Archive,
+  Package,
   Smartphone,
   LogOut,
   Shield,
@@ -63,6 +64,7 @@ export function AppSidebar({
   ];
 
   const operationsItems: NavItemConfig[] = [
+    { to: "/Parts", label: t("partsCatalog"), Icon: Package },
     { to: "/Reports", label: isAr ? "المالية والأرشيف" : "Finance & History", Icon: Archive },
     { to: "/Maintenance", label: t("maintenanceNav"), Icon: Wrench },
   ];

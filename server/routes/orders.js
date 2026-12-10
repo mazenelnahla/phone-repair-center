@@ -1,5 +1,6 @@
 import express from "express";
 import { getDb } from "../db.js";
+import { requireAdmin } from "../middleware/userSession.js";
 
 const router = express.Router();
 
@@ -19,7 +20,7 @@ router.get("/:sessionId", (req, res) => {
   res.json(orders.map((order) => ({ ...order, recordId: order.sessionId })));
 });
 
-router.post("/", (req, res) => {
+router.post("/", requireAdmin, (req, res) => {
   const { recordId, sessionId, menuItemId, itemName, quantity = 1 } = req.body;
   const ticketId = Number(sessionId || recordId);
   if (!Number.isSafeInteger(ticketId) || ticketId < 1 ||
@@ -30,9 +31,12 @@ router.post("/", (req, res) => {
 
   const db = getDb();
   const addPart = db.transaction(() => {
-    const ticket = db.prepare("SELECT endTime FROM sessions WHERE id = ?").get(ticketId);
+    const ticket = db.prepare("SELECT endTime, archivedAt FROM sessions WHERE id = ?").get(ticketId);
     if (!ticket) return { status: 404, error: "Repair ticket not found." };
-    if (ticket.endTime) return { status: 409, error: "This repair ticket is closed." };
+    if (ticket.endTime?.trim()) return { status: 409, error: "This repair ticket is closed." };
+    if (ticket.archivedAt) {
+      return { status: 409, error: "Return this repair ticket to Current Devices before adding parts." };
+    }
 
     const part = menuItemId == null
       ? db.prepare("SELECT * FROM menuItems WHERE name = ?").get(itemName)
@@ -98,7 +102,7 @@ function updateOrder(req, res, quantity, expectedQuantity) {
   res.status(status).json(error ? { error } : { success: true, quantity, deleted: quantity === 0 });
 }
 
-router.put("/:id", (req, res) => updateOrder(req, res, req.body.quantity, req.body.expectedQuantity));
-router.delete("/:id", (req, res) => updateOrder(req, res, 0));
+router.put("/:id", requireAdmin, (req, res) => updateOrder(req, res, req.body.quantity, req.body.expectedQuantity));
+router.delete("/:id", requireAdmin, (req, res) => updateOrder(req, res, 0));
 
 export default router;

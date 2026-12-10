@@ -1,20 +1,9 @@
 import React, { createContext, useCallback, useContext, useEffect, useState, ReactNode } from "react";
 
-export interface RightPanelOverride {
-  title: string;
-  subtitle?: string;
-  content: ReactNode;
-}
-
 interface AppShellContextValue {
   sidebarOpen: boolean;
   setSidebarOpen: React.Dispatch<React.SetStateAction<boolean>>;
   toggleSidebar: () => void;
-  rightPanelOpen: boolean;
-  setRightPanelOpen: React.Dispatch<React.SetStateAction<boolean>>;
-  toggleRightPanel: () => void;
-  rightPanelOverride: RightPanelOverride | null;
-  setRightPanelOverride: (panel: RightPanelOverride | null) => void;
   commandOpen: boolean;
   setCommandOpen: React.Dispatch<React.SetStateAction<boolean>>;
 }
@@ -22,7 +11,6 @@ interface AppShellContextValue {
 const AppShellContext = createContext<AppShellContextValue | null>(null);
 
 const SIDEBAR_STORAGE_KEY = "app-shell:sidebar-open";
-const RIGHT_PANEL_STORAGE_KEY = "app-shell:right-panel-open";
 
 function getInitialSidebarState(): boolean {
   if (typeof window === "undefined") return true;
@@ -31,17 +19,8 @@ function getInitialSidebarState(): boolean {
   return saved === null ? true : saved === "true";
 }
 
-function getInitialRightPanelState(): boolean {
-  if (typeof window === "undefined") return false;
-  if (window.innerWidth < 1280) return false;
-  const saved = localStorage.getItem(RIGHT_PANEL_STORAGE_KEY);
-  return saved === null ? false : saved === "true";
-}
-
 export function AppShellProvider({ children }: { children: ReactNode }) {
   const [sidebarOpen, setSidebarOpen] = useState<boolean>(getInitialSidebarState);
-  const [rightPanelOpen, setRightPanelOpen] = useState<boolean>(getInitialRightPanelState);
-  const [rightPanelOverride, setRightPanelOverride] = useState<RightPanelOverride | null>(null);
   const [commandOpen, setCommandOpen] = useState<boolean>(false);
 
   const toggleSidebar = useCallback(() => {
@@ -54,24 +33,12 @@ export function AppShellProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
-  const toggleRightPanel = useCallback(() => {
-    setRightPanelOpen((prev) => {
-      const next = !prev;
-      if (window.innerWidth >= 1280) {
-        localStorage.setItem(RIGHT_PANEL_STORAGE_KEY, String(next));
-      }
-      return next;
-    });
-  }, []);
-
   // Responsive breakpoint sync
   useEffect(() => {
     let wasDesktop = window.innerWidth >= 1024;
-    let wasWide = window.innerWidth >= 1280;
 
     const handleResize = () => {
       const isDesktop = window.innerWidth >= 1024;
-      const isWide = window.innerWidth >= 1280;
 
       if (isDesktop !== wasDesktop) {
         wasDesktop = isDesktop;
@@ -82,20 +49,13 @@ export function AppShellProvider({ children }: { children: ReactNode }) {
           setSidebarOpen(false);
         }
       }
-
-      if (isWide !== wasWide) {
-        wasWide = isWide;
-        if (!isWide) {
-          setRightPanelOpen(false);
-        }
-      }
     };
 
     window.addEventListener("resize", handleResize);
     return () => window.removeEventListener("resize", handleResize);
   }, []);
 
-  // Global keyboard shortcuts: Cmd/Ctrl+K (Quick Jump), [ (Left Sidebar), ] (Right Panel)
+  // Global keyboard shortcuts: Cmd/Ctrl+K (Quick Jump), [ (Left Sidebar)
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
@@ -117,15 +77,12 @@ export function AppShellProvider({ children }: { children: ReactNode }) {
       if (e.key === "[") {
         e.preventDefault();
         toggleSidebar();
-      } else if (e.key === "]") {
-        e.preventDefault();
-        toggleRightPanel();
       }
     };
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [toggleSidebar, toggleRightPanel]);
+  }, [toggleSidebar]);
 
   return (
     <AppShellContext.Provider
@@ -133,11 +90,6 @@ export function AppShellProvider({ children }: { children: ReactNode }) {
         sidebarOpen,
         setSidebarOpen,
         toggleSidebar,
-        rightPanelOpen,
-        setRightPanelOpen,
-        toggleRightPanel,
-        rightPanelOverride,
-        setRightPanelOverride,
         commandOpen,
         setCommandOpen,
       }}

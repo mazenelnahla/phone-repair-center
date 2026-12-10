@@ -5,13 +5,6 @@ import { useLanguage } from "./context/LanguageContext";
 import DataGrid from "./components/ui/DataGrid";
 import { SubscriptionSummary } from "./components/ui/SubscriptionSummary";
 import {
-  applyFontScale,
-  DEFAULT_FONT_SCALE,
-  getStoredFontScale,
-  MAX_FONT_SCALE,
-  MIN_FONT_SCALE,
-} from "./lib/fontScale";
-import {
   AlertTriangle,
   Package,
   Smartphone,
@@ -57,7 +50,6 @@ export default function AdminPage() {
   const [menuError, setMenuError] = useState("");
 
   // System
-  const [fontScale, setFontScale] = useState<number>(() => getStoredFontScale());
   const [confirmDelete, setConfirmDelete] = useState<{
     type: "station" | "menu" | "brand";
     id?: number;
@@ -574,54 +566,13 @@ export default function AdminPage() {
 
       {/* Tab 3: System */}
       {activeTab === "system" && (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+        <div className="space-y-6">
           <section className="rounded-2xl border border-[var(--shell-border)] bg-[var(--shell-elevated)] p-3">
             <SubscriptionSummary />
           </section>
-          {/* Display Font Scale Card */}
-          <div className="rounded-2xl border border-[var(--shell-border)] bg-[var(--shell-elevated)] p-5 sm:p-6 space-y-5">
-            <div>
-              <h2 className="text-base font-semibold text-[var(--shell-text)]">
-                {isAr ? "حجم خط الواجهة" : "Display Font Scale"}
-              </h2>
-              <p className="text-xs text-[var(--shell-text-muted)] mt-0.5">
-                {isAr ? "تعديل حجم النصوص في جميع الصفحات" : "Adjust global typography scale across the interface"}
-              </p>
-            </div>
-            <div className="flex items-center gap-4">
-              <input
-                type="range"
-                min={MIN_FONT_SCALE}
-                max={MAX_FONT_SCALE}
-                step={5}
-                value={fontScale}
-                onChange={(e) => setFontScale(applyFontScale(Number(e.target.value)))}
-                className="flex-1 accent-indigo-500"
-              />
-              <span className="text-sm font-mono font-semibold w-14 text-end text-[var(--shell-text)] tabular-nums">
-                {fontScale}%
-              </span>
-            </div>
-            <div className="grid grid-cols-4 gap-2">
-              {[95, DEFAULT_FONT_SCALE, 110, 120].map((preset) => (
-                <button
-                  key={preset}
-                  type="button"
-                  onClick={() => setFontScale(applyFontScale(preset))}
-                  className={`h-9 rounded-xl text-xs font-semibold border transition-colors ${
-                    fontScale === preset
-                      ? "border-indigo-500 bg-indigo-600 text-white"
-                      : "border-[var(--shell-border)] bg-[var(--shell-workspace)] text-[var(--shell-text-secondary)] hover:bg-[var(--shell-hover)]"
-                  }`}
-                >
-                  {preset}%
-                </button>
-              ))}
-            </div>
-          </div>
 
           {/* Danger Zone Card */}
-          <div className="lg:col-span-2 rounded-2xl border border-red-500/30 light:border-red-300 bg-red-950/20 light:bg-red-50 p-5 sm:p-6 space-y-4">
+          <div className="rounded-2xl border border-red-500/30 light:border-red-300 bg-red-950/20 light:bg-red-50 p-5 sm:p-6 space-y-4">
             <div>
               <h2 className="text-base font-semibold text-red-400 light:text-red-700 flex items-center gap-2">
                 <AlertTriangle className="h-4 w-4" />

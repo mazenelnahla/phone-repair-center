@@ -40,6 +40,12 @@ export async function initializeDatabase({ seedDefaultAdmin = true } = {}) {
       updatedAt TEXT NOT NULL
     );
 
+    CREATE TABLE IF NOT EXISTS authSessions (
+      tokenHash TEXT PRIMARY KEY,
+      userId TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      expiresAt INTEGER NOT NULL
+    );
+
     CREATE TABLE IF NOT EXISTS venueSettings (
       id INTEGER PRIMARY KEY CHECK (id = 1),
       nameEn TEXT NOT NULL,

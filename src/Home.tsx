@@ -1,15 +1,17 @@
 import React, { useEffect, useState } from "react";
-import { Smartphone, Timer, CheckCircle2, Wallet, AlertTriangle } from "lucide-react";
+import { Smartphone, Timer, CheckCircle2, Wallet, AlertTriangle, Package } from "lucide-react";
 import { Link } from "react-router-dom";
 import StationGrid from "./components/StationGrid";
 import DataEntryDialog from "./components/Dialog/DataEntryDialog";
 import { load, completePickup, DataRecord, fetchMenuItems, MenuItem, isActiveRepair, setRepairArchived, saveRepairPayment, updateRecord } from "./DataHandle/storage";
 import { useLanguage } from "./context/LanguageContext";
 import { formatWholeNumber } from "./lib/payment";
+import Button from "./components/ui/Button";
 
 export default function HomePage() {
   const { t, language } = useLanguage();
   const isAr = language === "ar";
+  const isAdmin = localStorage.getItem("isAdmin") === "true";
   const username = localStorage.getItem("username") || "";
   const hour = new Date().getHours();
   const greeting = isAr
@@ -27,6 +29,7 @@ export default function HomePage() {
   const [outOfStock, setOutOfStock] = useState<MenuItem[]>([]);
 
   const refreshStock = async () => {
+    if (!isAdmin) return;
     const catalog = await fetchMenuItems();
     setOutOfStock(catalog.filter((part) => part.stock === 0));
   };
@@ -45,7 +48,7 @@ export default function HomePage() {
       .then(setItems)
       .catch(() => setItems([]));
     void refreshStock();
-    const timer = window.setInterval(refreshStock, 15_000);
+    const timer = isAdmin ? window.setInterval(refreshStock, 15_000) : undefined;
     return () => window.clearInterval(timer);
   }, []);
 
@@ -111,15 +114,18 @@ export default function HomePage() {
           <p className="staff-dashboard-muted text-xs sm:text-sm">{t("homeSub")}</p>
         </div>
 
-        <button
-          type="button"
-          onClick={() => setDataEntryOpen(true)}
-          aria-haspopup="dialog"
-          className="h-10 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer shrink-0"
-        >
-          <span>+</span>
-          <span>{t("addJob")}</span>
-        </button>
+        <div className="flex flex-wrap gap-2">
+          <Button asChild variant="outline">
+            <Link to="/Parts">
+              <Package className="h-4 w-4" aria-hidden="true" />
+              {t("partsCatalog")}
+            </Link>
+          </Button>
+          <Button type="button" onClick={() => setDataEntryOpen(true)} aria-haspopup="dialog">
+            <span aria-hidden="true">+</span>
+            {t("addJob")}
+          </Button>
+        </div>
       </div>
 
       <dl className="staff-dashboard-metrics">
@@ -141,7 +147,7 @@ export default function HomePage() {
               <AlertTriangle className="h-4 w-4" aria-hidden="true" />
               {isAr ? "قطع نفد مخزونها" : "Out-of-stock parts"} ({outOfStock.length})
             </h2>
-            {localStorage.getItem("isAdmin") === "true" && (
+            {isAdmin && (
               <Link to="/Admin?tab=menu" className="text-sm font-semibold underline">
                 {isAr ? "إدارة مخزون القطع" : "Manage Parts Catalog"}
               </Link>

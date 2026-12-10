@@ -1108,7 +1108,6 @@ html.dark table tbody tr:hover {
   --shell-topbar-h: 52px;
   --shell-sidebar-w: 252px;
   --shell-sidebar-collapsed-w: 56px;
-  --shell-context-w: 320px;
 
   /* Dark mode surfaces (Layered Graphite Zinc + Crisp Indigo Accent) */
   --shell-chrome: #111114;
@@ -1200,13 +1199,6 @@ aside.app-shell-panel:not(.app-shell-drawer) {
     border: 0;
     border-radius: 0;
   }
-}
-
-.app-shell-context {
-  background: transparent;
-  border: 0;
-  border-radius: 0;
-  color: var(--shell-text);
 }
 
 .app-shell-drawer {

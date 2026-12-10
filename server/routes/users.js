@@ -2,10 +2,11 @@ import express from "express";
 import bcrypt from "bcryptjs";
 import { v4 as uuidv4 } from "uuid";
 import { getDb } from "../db.js";
+import { requireAdmin, requireUserSession } from "../middleware/userSession.js";
 
 const router = express.Router();
 
-router.get("/", (req, res) => {
+router.get("/", requireAdmin, (req, res) => {
   try {
     const db = getDb();
     const users = db
@@ -17,7 +18,7 @@ router.get("/", (req, res) => {
   }
 });
 
-router.post("/", async (req, res) => {
+router.post("/", requireAdmin, async (req, res) => {
   try {
     const db = getDb();
     const { email, name, password, isAdmin } = req.body;
@@ -53,10 +54,13 @@ router.post("/", async (req, res) => {
   }
 });
 
-router.put("/:id", async (req, res) => {
+router.put("/:id", requireUserSession, async (req, res) => {
+  const admin = req.user.isAdmin === 1;
+  if (!admin && req.user.id !== req.params.id) return res.status(403).json({ error: "Administrator access is required." });
   try {
     const db = getDb();
     const { name, email, isAdmin, password } = req.body;
+    const nextRole = admin && typeof isAdmin === "boolean" ? Number(isAdmin) : null;
     const now = new Date().toISOString();
 
     // Check duplicate email for other user
@@ -72,12 +76,12 @@ router.put("/:id", async (req, res) => {
     if (password && password.trim() !== "") {
       const hashedPassword = await bcrypt.hash(password, 10);
       db.prepare(
-        "UPDATE users SET name = ?, email = ?, isAdmin = ?, password = ?, updatedAt = ? WHERE id = ?"
-      ).run(name, email, isAdmin ? 1 : 0, hashedPassword, now, req.params.id);
+        "UPDATE users SET name = ?, email = ?, isAdmin = COALESCE(?, isAdmin), password = ?, updatedAt = ? WHERE id = ?"
+      ).run(name, email, nextRole, hashedPassword, now, req.params.id);
     } else {
       db.prepare(
-        "UPDATE users SET name = ?, email = ?, isAdmin = ?, updatedAt = ? WHERE id = ?"
-      ).run(name, email, isAdmin ? 1 : 0, now, req.params.id);
+        "UPDATE users SET name = ?, email = ?, isAdmin = COALESCE(?, isAdmin), updatedAt = ? WHERE id = ?"
+      ).run(name, email, nextRole, now, req.params.id);
     }
 
     res.json({ success: true });
@@ -86,7 +90,7 @@ router.put("/:id", async (req, res) => {
   }
 });
 
-router.put("/:id/role", (req, res) => {
+router.put("/:id/role", requireAdmin, (req, res) => {
   try {
     const db = getDb();
     const { isAdmin } = req.body;
@@ -105,7 +109,7 @@ router.put("/:id/role", (req, res) => {
   }
 });
 
-router.delete("/:id", (req, res) => {
+router.delete("/:id", requireAdmin, (req, res) => {
   try {
     const db = getDb();
     db.prepare("DELETE FROM users WHERE id = ?").run(req.params.id);

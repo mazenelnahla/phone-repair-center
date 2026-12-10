@@ -2,7 +2,6 @@ import React, { useState, ReactNode, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { HeaderNavbar, MobileBottomNavbar } from "./ui/NavigationBars";
 import { AppSidebar } from "./ui/AppSidebar";
-import { RightContextPanel, ShellStationSummary } from "./ui/RightContextPanel";
 import { CommandPalette } from "./ui/CommandPalette";
 import { AppShellProvider, useAppShell } from "../context/AppShellContext";
 import { isActiveRepair } from "../DataHandle/storage";
@@ -18,12 +17,6 @@ interface LayoutProps {
   children: ReactNode;
 }
 
-const DEFAULT_SUMMARY: ShellStationSummary = {
-  totalStations: 0,
-  activeSessions: 0,
-  maintenanceCount: 0,
-};
-
 function AppShellLayoutInner({ children }: LayoutProps) {
   const navigate = useNavigate();
   const { isRtl } = useLanguage();
@@ -31,8 +24,6 @@ function AppShellLayoutInner({ children }: LayoutProps) {
     sidebarOpen,
     setSidebarOpen,
     toggleSidebar,
-    rightPanelOpen,
-    toggleRightPanel,
     commandOpen,
     setCommandOpen,
   } = useAppShell();
@@ -42,7 +33,7 @@ function AppShellLayoutInner({ children }: LayoutProps) {
   const [avatarColor, setAvatarColor] = useState(
     () => localStorage.getItem("avatarColor") || "emerald"
   );
-  const [summary, setSummary] = useState<ShellStationSummary>(DEFAULT_SUMMARY);
+  const [activeSessionsCount, setActiveSessionsCount] = useState(0);
   const [theme, setTheme] = useState<"dark" | "light">(() =>
     applyThemePreference()
   );
@@ -82,40 +73,18 @@ function AppShellLayoutInner({ children }: LayoutProps) {
 
   useEffect(() => {
     let active = true;
-    const fetchSummary = async () => {
+    const fetchActiveSessionsCount = async () => {
       try {
-        const [stationsRes, sessionsRes, maintRes] = await Promise.all([
-          fetch("/api/stations"),
-          fetch("/api/sessions"),
-          fetch("/api/maintenance"),
-        ]);
-
-        const stations = stationsRes.ok ? await stationsRes.json() : [];
-        const sessions = sessionsRes.ok ? await sessionsRes.json() : [];
-        const maint = maintRes.ok ? await maintRes.json() : [];
-
-        if (!active) return;
-
-        const activeList = Array.isArray(sessions)
-          ? sessions.filter(isActiveRepair)
-          : [];
-        const activeSessions = activeList.length;
-        const maintenanceCount = Array.isArray(maint)
-          ? maint.filter((m: any) => m.status === "Under Maintenance").length
-          : 0;
-
-        setSummary({
-          totalStations: Array.isArray(stations) ? stations.length : 0,
-          activeSessions,
-          maintenanceCount,
-        });
+        const response = await fetch("/api/sessions");
+        const sessions = response.ok ? await response.json() : [];
+        if (active) setActiveSessionsCount(Array.isArray(sessions) ? sessions.filter(isActiveRepair).length : 0);
       } catch {
         // ignore background poll errors
       }
     };
 
-    fetchSummary();
-    const interval = setInterval(fetchSummary, 10000);
+    fetchActiveSessionsCount();
+    const interval = setInterval(fetchActiveSessionsCount, 10000);
     return () => {
       active = false;
       clearInterval(interval);
@@ -126,11 +95,7 @@ function AppShellLayoutInner({ children }: LayoutProps) {
     const sessionId = localStorage.getItem("sessionId");
     if (sessionId) {
       try {
-        await fetch("/api/auth/logout", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ sessionId }),
-        });
+        await fetch("/api/auth/logout", { method: "POST" });
       } catch {
         // ignore logout error
       }
@@ -152,8 +117,6 @@ function AppShellLayoutInner({ children }: LayoutProps) {
         sidebarOpen={sidebarOpen}
         onToggleSidebar={toggleSidebar}
         onOpenCommand={() => setCommandOpen(true)}
-        onToggleRightPanel={toggleRightPanel}
-        rightPanelOpen={rightPanelOpen}
         theme={theme}
         themePreference={themePreference}
         onSelectTheme={handleSelectTheme}
@@ -168,19 +131,13 @@ function AppShellLayoutInner({ children }: LayoutProps) {
           open={sidebarOpen}
           onCloseMobile={() => setSidebarOpen(false)}
           isAdmin={isAdmin}
-          activeSessionsCount={summary.activeSessions}
+          activeSessionsCount={activeSessionsCount}
           onLogout={handleLogout}
         />
 
         <main className="app-shell-workspace flex-1 min-w-0 overflow-y-auto shell-scroll p-4 sm:p-6">
           {children}
         </main>
-
-        <RightContextPanel
-          open={rightPanelOpen}
-          onClose={toggleRightPanel}
-          summary={summary}
-        />
       </div>
 
       <MobileBottomNavbar />
@@ -192,7 +149,6 @@ function AppShellLayoutInner({ children }: LayoutProps) {
         theme={theme}
         toggleTheme={toggleTheme}
         toggleSidebar={toggleSidebar}
-        toggleRightPanel={toggleRightPanel}
       />
 
     </div>

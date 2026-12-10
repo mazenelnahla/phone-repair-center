@@ -164,9 +164,14 @@ export type MaintenanceLog = {
   createdAt: string;
 };
 
-export async function fetchMenuItems(): Promise<MenuItem[]> {
+export type CatalogPart = Pick<MenuItem, "id" | "name" | "price">;
+
+export function fetchMenuItems(): Promise<MenuItem[]>;
+export function fetchMenuItems(view: "prices"): Promise<CatalogPart[]>;
+export async function fetchMenuItems(view?: "prices"): Promise<CatalogPart[]> {
   try {
-    const res = await fetch(`${API_URL}/menu`);
+    const path = view === "prices" ? "/menu/catalog" : "/menu";
+    const res = await fetch(`${API_URL}${path}`);
     if (!res.ok) return [];
     return await res.json();
   } catch (err) {

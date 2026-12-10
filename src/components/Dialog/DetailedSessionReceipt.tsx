@@ -72,6 +72,7 @@ export default function DetailedSessionReceipt({
     : formatPayment(session.paidPiastres, language);
   const employee = session.staffMember || session.DoneBy;
   const canCheckout = Boolean(onCheckout) && !closed;
+  const canEditParts = canCheckout && localStorage.getItem("isAdmin") === "true";
   const validLabor = Number.isSafeInteger(labor) && labor >= 0;
   const remainingPiastres = ordersLoaded && validLabor && Number.isFinite(grandTotal)
     ? Math.max(0, Math.round(Number(grandTotal.toFixed(2)) * 100) - (session.paidPiastres ?? 0))
@@ -254,7 +255,7 @@ export default function DetailedSessionReceipt({
                     <Package className="w-4 h-4 no-print" />
                     {isAr ? "قطع الغيار المستخدمة" : "Parts Used"}
                   </h4>
-                  {canCheckout && (
+                  {canEditParts && (
                     <Button
                       type="button"
                       variant="outline"
@@ -355,12 +356,14 @@ export default function DetailedSessionReceipt({
         </div>
       </Dialog>
 
-      <AddSnackDialog
-        open={snackDialogOpen}
-        onOpenChange={setSnackDialogOpen}
-        session={session}
-        onOrdersUpdated={loadOrders}
-      />
+      {canEditParts && (
+        <AddSnackDialog
+          open={snackDialogOpen}
+          onOpenChange={setSnackDialogOpen}
+          session={session}
+          onOrdersUpdated={loadOrders}
+        />
+      )}
     </>
   );
 }

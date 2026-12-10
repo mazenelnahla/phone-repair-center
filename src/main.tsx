@@ -23,6 +23,7 @@ import NotFound from "./NotFound";
 import Profile from "./Profile";
 import ReportsPage from "./Reports";
 import MaintenancePage from "./Maintenance";
+import PartsPage from "./Parts";
 
 // Protected Route Component (only accessible when logged in)
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
@@ -104,6 +105,7 @@ function renderApp(needsAdmin?: boolean) {
                           <Route path="/" element={<HomePage />} />
                           <Route path="/Reports" element={<ReportsPage />} />
                           <Route path="/Maintenance" element={<MaintenancePage />} />
+                          <Route path="/Parts" element={<PartsPage />} />
                           <Route path="/Profile" element={<Profile />} />
                           <Route
                             path="/Admin"
@@ -161,6 +163,18 @@ async function boot() {
         return;
       }
       if (venue) applyVenueBranding(venue);
+    }
+    if (localStorage.getItem("sessionId")) {
+      const session = await fetch("/api/auth/session");
+      if (session.status === 401) {
+        for (const key of ["sessionId", "user_id", "username", "isAdmin", "email"]) localStorage.removeItem(key);
+      } else if (session.ok) {
+        const user = await session.json();
+        localStorage.setItem("user_id", user.id);
+        localStorage.setItem("username", user.name);
+        localStorage.setItem("isAdmin", String(user.isAdmin));
+        localStorage.setItem("email", user.email);
+      }
     }
     renderApp();
   } catch {

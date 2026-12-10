@@ -2,6 +2,7 @@ import express from "express";
 import bcrypt from "bcryptjs";
 import { v4 as uuidv4 } from "uuid";
 import { getDb } from "../db.js";
+import { endUserSession, requireUserSession, startUserSession } from "../middleware/userSession.js";
 
 const router = express.Router();
 
@@ -66,7 +67,7 @@ router.post("/login", async (req, res) => {
       return res.status(401).json({ error: "Invalid credentials" });
     }
 
-    // Generate session ID
+    startUserSession(req, res, user.id);
     const sessionId = uuidv4();
 
     res.json({
@@ -84,11 +85,12 @@ router.post("/login", async (req, res) => {
 });
 
 router.post("/logout", (req, res) => {
+  endUserSession(req, res);
   res.json({ success: true });
 });
 
-router.get("/verify/:sessionId", (req, res) => {
-  res.json({ success: true });
+router.get("/session", requireUserSession, (req, res) => {
+  res.json({ ...req.user, isAdmin: req.user.isAdmin === 1 });
 });
 
 export default router;
