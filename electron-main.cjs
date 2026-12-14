@@ -81,7 +81,7 @@ async function openApp() {
     const { startServer } = await import("./server/app.js");
     server = await startServer({
       port: 37641,
-      host: "127.0.0.1",
+      host: "0.0.0.0",
       staticDir: path.join(app.getAppPath(), "dist"),
       desktopToken,
       onVenueConfigured: updateVenue,

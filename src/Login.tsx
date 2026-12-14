@@ -4,6 +4,7 @@ import { LogIn, Mail, Lock, AlertCircle, CheckCircle, Loader, Sun, Moon, Globe }
 import Button from "./components/ui/Button";
 import { useLanguage } from "./context/LanguageContext";
 import { AppLogo } from "./config/appConfig";
+import { useSubscription } from "./components/LicenseGuard";
 
 interface LoginProps {
   theme?: "dark" | "light";
@@ -12,6 +13,7 @@ interface LoginProps {
 
 const Login = ({ theme = "dark", toggleTheme }: LoginProps) => {
   const { toggleLanguage, t, isRtl } = useLanguage();
+  const canRegister = useSubscription()?.status.isHost !== false;
   const [isLogin, setIsLogin] = useState(true);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -312,7 +314,7 @@ const Login = ({ theme = "dark", toggleTheme }: LoginProps) => {
           </motion.form>
 
           {/* Toggle Form */}
-          <motion.div
+          {canRegister && <motion.div
             className="mt-3 sm:mt-5 text-center"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
@@ -332,7 +334,7 @@ const Login = ({ theme = "dark", toggleTheme }: LoginProps) => {
                 {isLogin ? t("signUpLink") : t("signInLink")}
               </button>
             </p>
-          </motion.div>
+          </motion.div>}
 
           {/* Footer */}
           <motion.p

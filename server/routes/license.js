@@ -57,7 +57,13 @@ export function getLicenseStatus() {
 router.get("/status", (_req, res) => {
   res.set("Cache-Control", "no-store");
   try {
-    res.json(getLicenseStatus());
+    const status = getLicenseStatus();
+    res.json(res.locals.localAddresses ? {
+      ...status,
+      isHost: false,
+      machineId: "",
+      customerName: undefined,
+    } : status);
   } catch (err) {
     console.error("License status error:", err);
     res.status(500).json({ error: "Failed to check license status" });

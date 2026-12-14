@@ -6,6 +6,7 @@ export interface LicenseStatus {
   licensed: boolean;
   status: "active" | "expired" | "missing" | "tampered";
   machineId: string;
+  isHost?: boolean;
   planName?: string;
   customerName?: string;
   activatedAt?: string;
@@ -37,12 +38,13 @@ export function LicenseGuard({ children }: { children: React.ReactNode }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
 
   const isChecking = status === null;
+  const isHost = status?.isHost !== false;
   const isActive = status?.licensed === true;
   const isExpired = status?.status === "expired";
   const isSwitchMode = isActive && showModal;
 
   useEffect(() => {
-    if (!isChecking && !isActive) return;
+    if (!isChecking && !isActive && isHost) return;
 
     const controller = new AbortController();
     let checking = false;
@@ -60,7 +62,7 @@ export function LicenseGuard({ children }: { children: React.ReactNode }) {
         setStatus(nextStatus);
       } catch {
         if (isCurrent()) {
-          setStatus({ licensed: false, status: "missing", machineId: "" });
+          setStatus((previous) => ({ licensed: false, status: "missing", machineId: "", isHost: previous?.isHost }));
         }
       } finally {
         checking = false;
@@ -68,12 +70,12 @@ export function LicenseGuard({ children }: { children: React.ReactNode }) {
     };
 
     if (isChecking) void checkStatus();
-    const timer = isActive ? window.setInterval(checkStatus, 2000) : undefined;
+    const timer = !isChecking ? window.setInterval(checkStatus, 2000) : undefined;
     return () => {
       controller.abort();
       window.clearInterval(timer);
     };
-  }, [isChecking, isActive]);
+  }, [isChecking, isActive, isHost]);
 
   const openLicenseDialog = () => {
     const plan = status?.planName;
@@ -140,6 +142,14 @@ export function LicenseGuard({ children }: { children: React.ReactNode }) {
       <div className="min-h-screen bg-[#f5f3ee] text-stone-600 flex items-center justify-center font-sans">
         <div className="animate-pulse text-sm">{isRtl ? "جارٍ التحقق من ترخيص الاشتراك…" : "Verifying subscription license…"}</div>
       </div>
+    );
+  }
+
+  if (!isHost && !isActive) {
+    return (
+      <main className="min-h-screen bg-[#f5f3ee] text-stone-800 flex items-center justify-center p-4">
+        <p>{isRtl ? "فعّل الاشتراك على الكمبيوتر المضيف للمتابعة." : "Activate the subscription on the host computer to continue."}</p>
+      </main>
     );
   }
 

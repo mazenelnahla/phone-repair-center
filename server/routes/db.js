@@ -27,7 +27,7 @@ router.post("/initialize", async (req, res) => {
       return res.status(401).json({ error: "Invalid master authorization password." });
     }
 
-    await initializeDatabase({ seedDefaultAdmin: !req.app.locals.desktop });
+    initializeDatabase();
     console.log("✅ Database initialized successfully after password authorization!");
     res.json({ success: true, message: "Database created and initialized successfully." });
   } catch (error) {

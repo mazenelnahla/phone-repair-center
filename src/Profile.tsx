@@ -4,7 +4,7 @@ import Button from "./components/ui/Button";
 import Input from "./components/ui/Input";
 import Label from "./components/ui/Label";
 import { useLanguage } from "./context/LanguageContext";
-import { AVATAR_COLORS, getAvatarColorClass } from "./lib/avatarColors";
+import { AVATAR_COLORS, getAvatarColorClass, getSavedAvatarColor } from "./lib/avatarColors";
 import {
   applyFontScale,
   DEFAULT_FONT_SCALE,
@@ -21,7 +21,7 @@ export default function Profile() {
   const userId = localStorage.getItem("user_id") || "";
   const initialName = localStorage.getItem("username") || "";
   const initialEmail = localStorage.getItem("email") || "";
-  const initialColor = localStorage.getItem("avatarColor") || "emerald";
+  const initialColor = getSavedAvatarColor();
   const isAdmin = localStorage.getItem("isAdmin") === "true";
 
   const [name, setName] = useState(initialName);
@@ -38,7 +38,7 @@ export default function Profile() {
   useEffect(() => {
     setName(localStorage.getItem("username") || "");
     setEmail(localStorage.getItem("email") || "");
-    setAvatarColor(localStorage.getItem("avatarColor") || "emerald");
+    setAvatarColor(getSavedAvatarColor());
   }, []);
 
   const handleSave = async (e: React.FormEvent) => {

@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { AppLogo, appConfig } from "../config/appConfig";
 import { useLanguage } from "../context/LanguageContext";
+import { useSubscription } from "./LicenseGuard";
 
 const inputClass = "w-full rounded-lg border border-slate-600 bg-slate-800 px-3 py-2 text-white";
 
@@ -25,6 +26,7 @@ async function readIcon(file: File) {
 
 export default function VenueSetup({ needsAdmin }: { needsAdmin: boolean }) {
   const { isRtl } = useLanguage();
+  const isHost = useSubscription()?.status.isHost !== false;
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
   const saveError = isRtl ? "تعذر حفظ الإعدادات. أعد تحميل التطبيق وحاول مرة أخرى." : "Could not save setup. Reload the app to check its status.";
@@ -70,6 +72,17 @@ export default function VenueSetup({ needsAdmin }: { needsAdmin: boolean }) {
       setError(error instanceof TypeError || !(error instanceof Error) ? saveError : error.message);
       setSaving(false);
     }
+  }
+
+  if (!isHost) {
+    return (
+      <main className="min-h-screen bg-slate-950 p-4 text-slate-100 flex flex-col items-center justify-center gap-4">
+        <p>{isRtl ? "أكمل إعداد مركز الصيانة على الكمبيوتر المضيف للمتابعة." : "Complete repair center setup on the host computer to continue."}</p>
+        <button type="button" className="rounded-lg border border-slate-600 px-4 py-2" onClick={() => window.location.reload()}>
+          {isRtl ? "إعادة المحاولة" : "Retry"}
+        </button>
+      </main>
+    );
   }
 
   return (

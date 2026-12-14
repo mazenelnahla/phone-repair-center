@@ -16,22 +16,36 @@ import { createSetupRouter, getVenue } from "./routes/setup.js";
 import adminRouter from "./routes/admin.js";
 import licenseRouter from "./routes/license.js";
 import { licenseGuardMiddleware } from "./middleware/licenseGuard.js";
+import { requireUserSession } from "./middleware/userSession.js";
+import { getLocalAddresses } from "./utils/localNetwork.js";
 
-export async function startServer({ port, host, staticDir, desktopToken, onVenueConfigured }) {
+export async function startServer({ port, host, staticDir, desktopToken, onVenueConfigured, behindLocalProxy = false }) {
   const app = express();
-  app.locals.desktop = Boolean(desktopToken);
   app.locals.onVenueConfigured = onVenueConfigured;
+  if (behindLocalProxy) app.set("trust proxy", "loopback");
 
-  if (desktopToken) {
-    app.use((req, res, next) => {
-      if (req.get("X-Desktop-Token") !== desktopToken) {
-        return res.sendStatus(403);
-      }
-      next();
-    });
+  app.use((req, res, next) => {
+    const peer = req.ip?.replace(/^::ffff:/, "");
+    const isHost = peer === "::1" || peer?.startsWith("127.");
+    if (isHost && desktopToken && req.get("X-Desktop-Token") !== desktopToken) {
+      return res.sendStatus(403);
+    }
+    if (!isHost) {
+      const addresses = peer ? getLocalAddresses(peer) : [];
+      if (!addresses.length) return res.sendStatus(403);
+      res.locals.localAddresses = addresses;
+    }
+    next();
+  });
 
-  }
-  await initializeDatabase({ seedDefaultAdmin: false });
+  initializeDatabase();
+
+  app.post(["/api/setup", "/api/db/initialize", "/api/license/activate", "/api/auth/register"], (_req, res, next) => {
+    if (res.locals.localAddresses) {
+      return res.status(403).json({ error: "Complete this action on the computer hosting Repair Center." });
+    }
+    next();
+  });
 
   let configured = Boolean(getVenue());
   app.use("/api/setup", createSetupRouter((venue) => {
@@ -49,6 +63,12 @@ export async function startServer({ port, host, staticDir, desktopToken, onVenue
   app.use("/api/db", requireVenue, dbRouter);
   app.use("/api/license", licenseRouter);
   app.use("/api", licenseGuardMiddleware, requireVenue);
+  app.use("/api/auth", authRouter);
+  app.use("/api", requireUserSession);
+
+  app.get("/api/local-network", (_req, res) => {
+    res.set("Cache-Control", "no-store").json(res.locals.localAddresses ?? getLocalAddresses());
+  });
 
   // API Routes
   app.use("/api", sessionsRouter);
@@ -57,7 +77,6 @@ export async function startServer({ port, host, staticDir, desktopToken, onVenue
   app.use("/api/orders", ordersRouter);
   app.use("/api/maintenance", maintenanceRouter);
   app.use("/api/resets", resetsRouter);
-  app.use("/api/auth", authRouter);
   app.use("/api/users", usersRouter);
   app.use("/api/admin", adminRouter);
 

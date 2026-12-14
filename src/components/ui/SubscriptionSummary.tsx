@@ -24,6 +24,8 @@ export function SubscriptionSummary({
   if (!subscription) return null;
 
   const { status, openLicenseDialog } = subscription;
+  const canUpdate = status.isHost !== false;
+  const Control = canUpdate ? "button" : "div";
   const isAr = language === "ar";
   const title = isAr ? "الاشتراك" : "Subscription";
   const action = isAr ? "تحديث الخطة" : "Update Plan";
@@ -36,14 +38,14 @@ export function SubscriptionSummary({
     : (isAr ? `الأيام المتبقية: ${new Intl.NumberFormat(language).format(days)}` : `${days} ${days === 1 ? "day" : "days"} remaining`);
 
   return (
-    <button
-      type="button"
-      onClick={() => {
+    <Control
+      type={canUpdate ? "button" : undefined}
+      onClick={canUpdate ? () => {
         onOpen?.();
         openLicenseDialog();
-      }}
-      aria-label={collapsed ? `${title}, ${plan}, ${remaining}. ${action}` : undefined}
-      title={collapsed ? `${plan} · ${remaining} · ${action}` : undefined}
+      } : undefined}
+      aria-label={collapsed ? `${title}, ${plan}, ${remaining}${canUpdate ? `. ${action}` : ""}` : undefined}
+      title={collapsed ? `${plan} · ${remaining}${canUpdate ? ` · ${action}` : ""}` : undefined}
       className={`app-shell-nav-item flex min-h-11 items-center gap-3 rounded-xl text-start text-sm ${
         collapsed ? "w-10 justify-center" : "w-full px-3 py-2"
       }`}
@@ -54,9 +56,9 @@ export function SubscriptionSummary({
           <span className="block font-semibold">{title}</span>
           <span className="block text-xs text-[var(--shell-text-secondary)]">{plan} · {remaining}</span>
           {showDates && <SubscriptionDates status={status} />}
-          <span className="block text-xs font-semibold text-[var(--shell-active-accent)]">{action}</span>
+          {canUpdate && <span className="block text-xs font-semibold text-[var(--shell-active-accent)]">{action}</span>}
         </span>
       )}
-    </button>
+    </Control>
   );
 }

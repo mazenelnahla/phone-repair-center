@@ -25,7 +25,7 @@ router.put("/app-name", requireAdmin, async (req, res) => {
 });
 
 // Reset Database (Admin only, retains admin users & default categories)
-router.post("/reset-database", async (req, res) => {
+router.post("/reset-database", requireAdmin, async (req, res) => {
   try {
     const db = getDb();
     const inputPassword = req.body?.techPassword || req.body?.password;

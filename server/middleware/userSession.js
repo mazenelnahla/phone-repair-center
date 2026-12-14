@@ -31,6 +31,7 @@ export function endUserSession(req, res) {
 }
 
 export function requireUserSession(req, res, next) {
+  if (req.user) return next();
   const token = getToken(req);
   const user = token && getDb().prepare(`
     SELECT users.id, users.name, users.email, users.isAdmin

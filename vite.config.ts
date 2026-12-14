@@ -11,6 +11,11 @@ export default defineConfig({
       "/api": {
         target: "http://127.0.0.1:3005",
         changeOrigin: true,
+        configure(proxy) {
+          proxy.on("proxyReq", (proxyReq, req) => {
+            proxyReq.setHeader("X-Forwarded-For", req.socket.remoteAddress ?? "");
+          });
+        },
       },
     },
   },

@@ -6,6 +6,7 @@ import { CommandPalette } from "./ui/CommandPalette";
 import { AppShellProvider, useAppShell } from "../context/AppShellContext";
 import { isActiveRepair } from "../DataHandle/storage";
 import { useLanguage } from "../context/LanguageContext";
+import { getSavedAvatarColor } from "../lib/avatarColors";
 import {
   applyThemePreference,
   getThemePreference,
@@ -30,9 +31,7 @@ function AppShellLayoutInner({ children }: LayoutProps) {
 
   const [username, setUsername] = useState("");
   const [isAdmin, setIsAdmin] = useState(false);
-  const [avatarColor, setAvatarColor] = useState(
-    () => localStorage.getItem("avatarColor") || "emerald"
-  );
+  const [avatarColor, setAvatarColor] = useState(getSavedAvatarColor);
   const [activeSessionsCount, setActiveSessionsCount] = useState(0);
   const [theme, setTheme] = useState<"dark" | "light">(() =>
     applyThemePreference()
@@ -56,7 +55,7 @@ function AppShellLayoutInner({ children }: LayoutProps) {
   const loadProfile = () => {
     setUsername(localStorage.getItem("username") || "User");
     setIsAdmin(localStorage.getItem("isAdmin") === "true");
-    setAvatarColor(localStorage.getItem("avatarColor") || "emerald");
+    setAvatarColor(getSavedAvatarColor());
   };
 
   useEffect(() => {
@@ -129,6 +128,7 @@ function AppShellLayoutInner({ children }: LayoutProps) {
       <div className="flex-1 min-h-0 flex gap-[10px] px-0 lg:px-[10px] pb-0 lg:pb-[10px]">
         <AppSidebar
           open={sidebarOpen}
+          onExpand={() => setSidebarOpen(true)}
           onCloseMobile={() => setSidebarOpen(false)}
           isAdmin={isAdmin}
           activeSessionsCount={activeSessionsCount}

@@ -1,5 +1,6 @@
 import express from "express";
 import { getDb } from "../db.js";
+import { requireAdmin } from "../middleware/userSession.js";
 
 const router = express.Router();
 
@@ -12,7 +13,7 @@ router.get(brandPaths, (_req, res) => {
   res.json(brands);
 });
 
-router.post(brandPaths, (req, res) => {
+router.post(brandPaths, requireAdmin, (req, res) => {
   const name = typeof req.body?.name === "string" ? req.body.name.trim() : "";
   if (!name || name.length > 80) return res.sendStatus(400);
 
@@ -25,7 +26,7 @@ router.post(brandPaths, (req, res) => {
   res.status(201).json(brand);
 });
 
-router.delete(brandPaths.map((path) => `${path}/:name`), (req, res) => {
+router.delete(brandPaths.map((path) => `${path}/:name`), requireAdmin, (req, res) => {
   getDb().prepare("UPDATE phoneBrands SET active = 0 WHERE name = ?").run(req.params.name);
   res.sendStatus(204);
 });
@@ -65,8 +66,8 @@ const saveStationHandler = (req, res) => {
   }
 };
 
-router.post("/stations", saveStationHandler);
-router.post("/vendors", saveStationHandler);
+router.post("/stations", requireAdmin, saveStationHandler);
+router.post("/vendors", requireAdmin, saveStationHandler);
 
 const deleteStationHandler = (req, res) => {
   try {
@@ -78,7 +79,7 @@ const deleteStationHandler = (req, res) => {
   }
 };
 
-router.delete("/stations/:id", deleteStationHandler);
-router.delete("/vendors/:id", deleteStationHandler);
+router.delete("/stations/:id", requireAdmin, deleteStationHandler);
+router.delete("/vendors/:id", requireAdmin, deleteStationHandler);
 
 export default router;
