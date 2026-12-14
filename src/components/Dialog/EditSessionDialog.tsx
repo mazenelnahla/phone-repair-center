@@ -3,7 +3,7 @@ import Button from "../ui/Button";
 import Input from "../ui/Input";
 import Label from "../ui/Label";
 import Textarea from "../ui/Textarea";
-import { BanIcon, Save, Smartphone, User, Phone, DollarSign, Calendar, Clock, FileText, Monitor } from "lucide-react";
+import { BanIcon, Save, Wrench, User, Phone, DollarSign, Calendar, Clock, FileText, Package } from "lucide-react";
 import { SessionRecord } from "../../DataHandle/storage";
 import { useLanguage } from "../../context/LanguageContext";
 
@@ -18,19 +18,10 @@ interface EditSessionDialogProps {
   onSave: (updated: RecordItem) => void;
 }
 
-const CATEGORY_OPTIONS = [
-  "PlayStation 5",
-  "PlayStation 4",
-  "VIP Room",
-  "VR Zone",
-  "PC Gaming",
-  "General Lounge",
-];
-
 export default function EditSessionDialog({
   editing,
   users = [],
-  DEVICE_TYPES = CATEGORY_OPTIONS,
+  DEVICE_TYPES = [],
   onClose,
   onSave,
 }: EditSessionDialogProps) {
@@ -42,7 +33,8 @@ export default function EditSessionDialog({
   const [customerName, setCustomerName] = useState(editing.customerName || editing.CustomerName || "");
   const [customerPhoneNumber, setCustomerPhoneNumber] = useState(editing.customerPhone || editing.CustomerPhoneNumber || "");
   const [vendorName, setVendorName] = useState(editing.stationName || editing.VendorName || "");
-  const [deviceType, setDeviceType] = useState(editing.stationType || editing.Device_Type || CATEGORY_OPTIONS[0]);
+  const [deviceType, setDeviceType] = useState(editing.stationType || editing.Device_Type || "");
+  const [repairCategory, setRepairCategory] = useState(editing.repairCategory ?? "");
   const [modelName, setModelName] = useState(editing.gameType || editing.ModelName || "");
   const [issue, setIssue] = useState(editing.sessionNotes || editing.issue || "");
   const [maintinancePrice, setMaintinancePrice] = useState(editing.hourlyRate || editing.MaintinancePrice || "");
@@ -58,6 +50,7 @@ export default function EditSessionDialog({
       startTime: dateIn,
       customerName: customerName,
       customerPhone: customerPhoneNumber,
+      repairCategory: repairCategory.trim(),
       stationType: deviceType,
       stationName: vendorName,
       gameType: modelName,
@@ -84,11 +77,11 @@ export default function EditSessionDialog({
 
   return (
     <form className="space-y-5 text-slate-100" onSubmit={handleSubmit}>
-      {/* SECTION 1: CUSTOMER & STATION INFO */}
+      {/* Customer and repair details */}
       <div className="bg-slate-800/60 border border-white/10 rounded-2xl p-4 sm:p-5 space-y-4 shadow-lg">
         <h3 className="text-sm font-bold text-slate-400 uppercase tracking-wider flex items-center gap-2 border-b border-white/10 pb-2.5">
-          <Smartphone className="w-4 h-4 text-slate-400" />
-          <span>Session & Customer Details</span>
+          <Wrench className="w-4 h-4 text-slate-400" />
+          <span>{t("caseDetails")}</span>
         </h3>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -96,7 +89,7 @@ export default function EditSessionDialog({
           <div className="grid gap-1">
             <Label htmlFor="edit_CustomerName" className="text-xs font-semibold text-slate-300 flex items-center gap-1.5">
               <User className="w-3.5 h-3.5 text-blue-400" />
-              <span>Customer / Player Name</span>
+              <span>{t("colCustomerName")}</span>
             </Label>
             <Input
               id="edit_CustomerName"
@@ -129,38 +122,46 @@ export default function EditSessionDialog({
             />
           </div>
 
-          {/* Station / Room Name */}
           <div className="grid gap-1">
             <Label htmlFor="edit_VendorName" className="text-xs font-semibold text-slate-300 flex items-center gap-1.5">
-              <Monitor className="w-3.5 h-3.5 text-purple-400" />
-              <span>Station / Room Name</span>
+              <Package className="w-3.5 h-3.5 text-purple-400" />
+              <span>{t("colVendor")}</span>
             </Label>
             <Input
               id="edit_VendorName"
               value={vendorName}
               onChange={(e) => setVendorName(e.target.value)}
-              placeholder="e.g. PS5-01 / VIP Room 3"
               className="h-10 text-xs bg-slate-900 border-white/10 text-white rounded-xl focus:border-slate-400"
             />
           </div>
 
-          {/* Category Dropdown */}
           <div className="grid gap-1">
             <Label htmlFor="edit_Device_Type" className="text-xs font-semibold text-slate-300">
-              Station Category
+              {t("optionalBrand")}
             </Label>
-            <select
+            <Input
               id="edit_Device_Type"
+              list="edit-brand-suggestions"
               value={deviceType}
               onChange={(e) => setDeviceType(e.target.value)}
-              className="h-10 text-xs bg-slate-900 border border-white/10 text-white rounded-xl px-3 outline-none focus:border-slate-400"
-            >
-              {(DEVICE_TYPES.length > 0 ? DEVICE_TYPES : CATEGORY_OPTIONS).map((cat) => (
-                <option key={cat} value={cat} className="bg-slate-900 text-white">
-                  {cat}
-                </option>
-              ))}
-            </select>
+              className="h-10 text-xs bg-slate-900 border-white/10 text-white rounded-xl focus:border-slate-400"
+            />
+            <datalist id="edit-brand-suggestions">
+              {DEVICE_TYPES.map((brand) => <option key={brand} value={brand} />)}
+            </datalist>
+          </div>
+
+          <div className="grid gap-1">
+            <Label htmlFor="edit_repairCategory" className="text-xs font-semibold text-slate-300">
+              {t("repairCategory")}
+            </Label>
+            <Input
+              id="edit_repairCategory"
+              maxLength={80}
+              value={repairCategory}
+              onChange={(e) => setRepairCategory(e.target.value)}
+              className="h-10 text-xs bg-slate-900 border-white/10 text-white rounded-xl focus:border-slate-400"
+            />
           </div>
 
           {editing.endTime && (
@@ -178,16 +179,14 @@ export default function EditSessionDialog({
             </div>
           )}
 
-          {/* Game Title / Activity */}
           <div className="grid gap-1">
             <Label htmlFor="edit_issue" className="text-xs font-semibold text-slate-300">
-              Game Title / Activity
+              {t("colIssue")}
             </Label>
             <Input
               id="edit_issue"
               value={issue}
               onChange={(e) => setIssue(e.target.value)}
-              placeholder="e.g. EA FC 25 / Tekken 8"
               className="h-10 text-xs bg-slate-900 border-white/10 text-white rounded-xl focus:border-slate-400"
             />
           </div>

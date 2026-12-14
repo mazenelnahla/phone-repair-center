@@ -4,7 +4,7 @@ import { Link, NavLink, useLocation } from "react-router-dom";
 import {
   ChevronLeft,
   ChevronRight,
-  Smartphone,
+  ClipboardList,
   Globe,
   LogOut,
   Menu,
@@ -265,7 +265,7 @@ export function MobileBottomNavbar() {
   const { language } = useLanguage();
   const isAr = language === "ar";
   const links = [
-    { to: "/", label: isAr ? "الإصلاحات" : "Repairs", Icon: Smartphone, end: true },
+    { to: "/", label: isAr ? "الإصلاحات" : "Repairs", Icon: ClipboardList, end: true },
     { to: "/Reports", label: isAr ? "المالية" : "Reports", Icon: TrendingUp },
     { to: "/Maintenance", label: isAr ? "الصيانة" : "Repair", Icon: Wrench },
     { to: "/Profile", label: isAr ? "حسابي" : "Profile", Icon: User },

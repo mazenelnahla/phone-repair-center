@@ -221,7 +221,9 @@ export function LicenseGuard({ children }: { children: React.ReactNode }) {
                 type="button"
                 onClick={handleCopyRequestCode}
                 disabled={!requestCode}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 px-2.5 py-1 text-slate-800 transition-colors"
+                className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 transition-colors ${
+                  copiedRequest ? "bg-emerald-100 text-emerald-800" : "bg-slate-100 hover:bg-slate-200 text-slate-800"
+                }`}
               >
                 {copiedRequest ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
                 <span>{copiedRequest ? (isRtl ? "تم النسخ" : "Copied") : (isRtl ? "نسخ" : "Copy")}</span>

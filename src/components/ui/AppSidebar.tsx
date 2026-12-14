@@ -5,7 +5,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import {
   Archive,
   Package,
-  Smartphone,
+  ClipboardList,
   LogOut,
   Shield,
   User,
@@ -57,7 +57,7 @@ export function AppSidebar({
     {
       to: "/",
       label: t("jobs"),
-      Icon: Smartphone,
+      Icon: ClipboardList,
       badge: activeSessionsCount > 0 ? activeSessionsCount : undefined,
       end: true,
     },
@@ -123,7 +123,7 @@ export function AppSidebar({
         </div>
 
         <div className={`app-shell-sidebar-divider flex shrink-0 flex-col gap-1 border-t app-shell-divider pt-3 ${collapsed ? "items-center" : ""}`}>
-          <SubscriptionSummary collapsed={collapsed} onOpen={mobile ? onCloseMobile : undefined} />
+          <SubscriptionSummary showDates collapsed={collapsed} onOpen={mobile ? onCloseMobile : undefined} />
           {renderLink({ to: "/Profile", label: t("profile"), Icon: User }, collapsed, mobile)}
           <button
             type="button"

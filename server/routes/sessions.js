@@ -6,6 +6,11 @@ const router = express.Router();
 
 const paymentError = "Enter a valid amount paid.";
 const phoneError = "Customer phone number must be 11 digits starting with 01.";
+const categoryError = "Repair category must be text up to 80 characters.";
+
+function isValidRepairCategory(category) {
+  return typeof category === "string" && category.trim().length <= 80;
+}
 
 function isValidCustomerPhone(phone) {
   return phone === "" || (typeof phone === "string" && phone.length === 11 && /^01[0-9]{9}$/.test(phone));
@@ -39,6 +44,8 @@ const createSessionHandler = (req, res) => {
     const customerName = req.body.customerName || req.body.CustomerName || "";
     const customerPhone = req.body.customerPhone ?? req.body.CustomerPhoneNumber ?? "";
     if (!isValidCustomerPhone(customerPhone)) return res.status(400).json({ error: phoneError });
+    const { repairCategory = "" } = req.body;
+    if (!isValidRepairCategory(repairCategory)) return res.status(400).json({ error: categoryError });
     const requestedBrand = req.body.stationType || req.body.Device_Type || "";
     const requestedModel = req.body.stationName || req.body.VendorName || "";
     const gameType = req.body.gameType || req.body.ModelName || "";
@@ -49,33 +56,36 @@ const createSessionHandler = (req, res) => {
     const notes = req.body.notes !== undefined ? req.body.notes : req.body.Notes;
 
     const saveRepair = db.transaction(() => {
-      const brand = typeof requestedBrand === "string" && db.prepare(
+      const brand = typeof requestedBrand === "string" ? requestedBrand.trim() : "";
+      const catalogBrand = brand && db.prepare(
         "SELECT name FROM phoneBrands WHERE name = ? AND active = 1"
-      ).pluck().get(requestedBrand.trim());
+      ).pluck().get(brand);
       const model = typeof requestedModel === "string" ? requestedModel.trim() : "";
+      const stationType = catalogBrand || brand;
 
-      let stationName = requestedModel;
-      if (brand && model) {
+      let stationName = model;
+      if ((catalogBrand || !brand) && model) {
         const existing = db.prepare(`
           SELECT name FROM stations
           WHERE stationType = ? COLLATE NOCASE AND name = ? COLLATE NOCASE
           ORDER BY id LIMIT 1
-        `).pluck().get(brand, model);
+        `).pluck().get(stationType, model);
         if (!existing) {
-          db.prepare("INSERT INTO stations (stationType, name) VALUES (?, ?)").run(brand, model);
+          db.prepare("INSERT INTO stations (stationType, name) VALUES (?, ?)").run(stationType, model);
         }
         stationName = existing ?? model;
       }
 
       const info = db.prepare(`
-        INSERT INTO sessions (startTime, customerName, customerPhone, stationType,
+        INSERT INTO sessions (startTime, customerName, customerPhone, repairCategory, stationType,
           stationName, gameType, sessionNotes, hourlyRate, endTime, staffMember, notes, paidPiastres)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       `).run(
         startTime,
         customerName,
         customerPhone,
-        brand || requestedBrand,
+        repairCategory.trim(),
+        stationType,
         stationName,
         gameType,
         sessionNotes,
@@ -206,7 +216,11 @@ const updateSessionHandler = (req, res) => {
       if (!isValidCustomerPhone(customerPhone)) return res.status(400).json({ error: phoneError });
       updateData.customerPhone = customerPhone;
     }
-    if (body.stationType !== undefined || body.Device_Type !== undefined) updateData.stationType = body.stationType || body.Device_Type;
+    if (body.repairCategory !== undefined) {
+      if (!isValidRepairCategory(body.repairCategory)) return res.status(400).json({ error: categoryError });
+      updateData.repairCategory = body.repairCategory.trim();
+    }
+    if (body.stationType !== undefined || body.Device_Type !== undefined) updateData.stationType = body.stationType ?? body.Device_Type;
     if (body.stationName !== undefined || body.VendorName !== undefined) updateData.stationName = body.stationName || body.VendorName;
     if (body.gameType !== undefined || body.ModelName !== undefined) updateData.gameType = body.gameType || body.ModelName;
     if (body.sessionNotes !== undefined || body.issue !== undefined) updateData.sessionNotes = body.sessionNotes || body.issue;

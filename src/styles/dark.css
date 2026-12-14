@@ -53,10 +53,6 @@ html.dark .app-shell-nav-item[aria-current="page"] {
   background-color: var(--shell-active-bg);
 }
 
-html.dark .staff-dashboard-metric[data-tone="emerald"] {
-  --metric-accent: #68dec7;
-}
-
 html.dark .staff-dashboard-metric:not([data-tone="amber"], [data-tone="red"]) {
   border-top-color: color-mix(in srgb, var(--metric-accent, var(--shell-active-accent)) 35%, transparent);
 }

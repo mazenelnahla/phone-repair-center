@@ -9,8 +9,6 @@ import {
   DollarSign,
   Trash2,
   Pencil,
-  Search,
-  Filter,
   Flame,
   X,
   Save,
@@ -37,11 +35,11 @@ import { useLanguage } from "./context/LanguageContext";
 import { formatWholeNumber } from "./lib/payment";
 
 export default function Maintenance() {
-  const { t } = useLanguage();
+  const { t, isRtl } = useLanguage();
+  const currency = isRtl ? "ج.م." : "EGP";
   const [logs, setLogs] = useState<MaintenanceLog[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
-  const [statusFilter, setStatusFilter] = useState<"ALL" | "Under Maintenance" | "Repaired / Fixed">("ALL");
 
   // Modal State
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -147,10 +145,9 @@ export default function Maintenance() {
       const matchSearch =
         log.deviceName.toLowerCase().includes(searchQuery.toLowerCase()) ||
         (log.description || "").toLowerCase().includes(searchQuery.toLowerCase());
-      const matchStatus = statusFilter === "ALL" || log.status === statusFilter;
-      return matchSearch && matchStatus;
+      return matchSearch;
     });
-  }, [logs, searchQuery, statusFilter]);
+  }, [logs, searchQuery]);
 
   // Statistics
   const activeDownCount = useMemo(() => {
@@ -228,9 +225,8 @@ export default function Maintenance() {
             </span>
           </div>
           <div className="text-2xl font-bold text-red-400 tracking-tight my-1 tabular-nums">
-            EGP {formatWholeNumber(totalExpense)}
+            {currency} {formatWholeNumber(totalExpense)}
           </div>
-          <p className="text-xs text-[var(--staff-muted)]">Automatically subtracted from Gross Profit</p>
         </motion.div>
 
         {/* Repaired / Fixed Devices Card */}
@@ -243,76 +239,28 @@ export default function Maintenance() {
         >
           <div className="flex items-center justify-between mb-2">
             <span className="text-xs font-semibold text-[var(--staff-label)] flex items-center gap-1.5">
-              <CheckCircle className="w-4 h-4 text-slate-400" /> {t("fixedRestored")}
+              <CheckCircle className="w-4 h-4 status-success" /> {t("fixedRestored")}
             </span>
-            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-500/20 text-slate-300 border border-slate-500/30">
+            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/10 status-success border border-emerald-500/30">
               {t("ready")}
             </span>
           </div>
-          <div className="text-2xl font-bold text-[var(--shell-text)] tracking-tight my-1 tabular-nums">
+          <div className="text-2xl font-bold status-success tracking-tight my-1 tabular-nums">
             {repairedCount} <span className="text-xs font-normal text-[var(--staff-muted)]">{t("activeCount")}</span>
           </div>
         </motion.div>
       </div>
 
-      {/* Filters & Search */}
-      <div className="flex flex-col sm:flex-row items-center justify-between gap-4 bg-slate-900/60 light:bg-white p-4 rounded-xl border border-white/10 light:border-slate-300 shadow-sm">
-        <div className="relative w-full sm:w-72">
-          <Search className="absolute left-3 top-2.5 w-4 h-4 text-slate-400 light:text-slate-500" />
-          <input
-            type="text"
-            placeholder={t("searchMaintPlaceholder")}
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full pl-9 pr-4 py-2 bg-slate-800/80 light:bg-slate-50 border border-white/10 light:border-slate-300 rounded-xl text-xs text-white light:text-slate-900 placeholder-slate-400 light:placeholder-slate-500 focus:outline-none focus:border-amber-500"
-          />
-        </div>
-
-        <div className="flex items-center gap-2 w-full sm:w-auto">
-          <Filter className="w-4 h-4 text-slate-400 light:text-slate-500" />
-          <button
-            onClick={() => setStatusFilter("ALL")}
-            className={`px-3 py-1.5 text-xs font-bold rounded-lg border transition-all ${
-              statusFilter === "ALL"
-                ? "bg-amber-500 text-slate-950 border-amber-400"
-                : "bg-slate-800 light:bg-slate-100 text-slate-300 light:text-slate-800 border-white/10 light:border-slate-300 hover:bg-slate-700 light:hover:bg-slate-200"
-            }`}
-          >
-            {t("filterAll")} ({logs.length})
-          </button>
-
-          <button
-            onClick={() => setStatusFilter("Under Maintenance")}
-            className={`px-3 py-1.5 text-xs font-bold rounded-lg border transition-all ${
-              statusFilter === "Under Maintenance"
-                ? "bg-amber-500 text-slate-950 border-amber-400"
-                : "bg-slate-800 light:bg-amber-50 text-amber-400 light:text-amber-800 border-white/10 light:border-amber-300 hover:bg-slate-700 light:hover:bg-amber-100"
-            }`}
-          >
-             {t("filterDown")} ({activeDownCount})
-          </button>
-
-          <button
-            onClick={() => setStatusFilter("Repaired / Fixed")}
-            className={`px-3 py-1.5 text-xs font-bold rounded-lg border transition-all ${
-              statusFilter === "Repaired / Fixed"
-                ? "bg-indigo-600 text-white border-indigo-500"
-                : "bg-slate-800 light:bg-slate-50 text-slate-400 light:text-slate-800 border-white/10 light:border-slate-300 hover:bg-slate-700 light:hover:bg-slate-100"
-            }`}
-          >
-             {t("filterFixed")} ({repairedCount})
-          </button>
-        </div>
-      </div>
-
       {/* Maintenance Records DataGrid */}
       <DataGrid<MaintenanceLog>
         data={filteredLogs}
+        bulkDelete={{ remove: (log) => deleteMaintenanceLog(log.id), refresh: loadData }}
         rowKey={(log) => log.id}
         loading={loading}
         loadingMessage={t("loadingMaintLogs")}
         emptyMessage={t("noMaintLogs")}
-        searchable={false}
+        searchPlaceholder={t("searchMaintPlaceholder")}
+        externalSearch={{ value: searchQuery, onChange: setSearchQuery }}
         defaultPageSize={15}
         columns={[
           {
@@ -328,7 +276,7 @@ export default function Maintenance() {
                 <div className="font-bold text-[var(--shell-text)] flex items-center gap-2">
                   <span
                     className={`w-2.5 h-2.5 rounded-full shrink-0 ${
-                      isDown ? "bg-amber-500 animate-ping" : "bg-indigo-500"
+                      isDown ? "bg-amber-500 animate-ping" : "bg-emerald-500"
                     }`}
                   />
                   <span className="truncate">{log.deviceName}</span>
@@ -343,6 +291,16 @@ export default function Maintenance() {
             minWidth: 165,
             flex: 1.1,
             accessor: (log) => log.status || "",
+            filterOptions: [
+              { value: "all", label: `${t("filterAll")} (${logs.length})` },
+              { value: "Under Maintenance", label: `${t("filterDown")} (${activeDownCount})` },
+              { value: "Repaired / Fixed", label: `${t("filterFixed")} (${repairedCount})` },
+            ],
+            filterFn: (log, text, option) => {
+              const label = log.status === "Under Maintenance" ? t("downForMaint") : t("fixedReady");
+              return (option === "all" || option === log.status) &&
+                `${log.status} ${label}`.toLowerCase().includes(text.toLowerCase());
+            },
             render: (log) => {
               const isDown = log.status === "Under Maintenance";
               return (
@@ -352,7 +310,7 @@ export default function Maintenance() {
                   className={`px-2.5 py-1 rounded-full text-[10px] font-bold border transition-colors inline-flex items-center gap-1 ${
                     isDown
                       ? "bg-amber-500/20 text-amber-300 border-amber-500/40 hover:bg-amber-500/30"
-                      : "bg-indigo-500/15 text-indigo-300 light:text-indigo-700 border-indigo-500/35 hover:bg-indigo-500/25"
+                      : "bg-emerald-500/10 status-success border-emerald-500/30 hover:bg-emerald-500/20"
                   }`}
                   title="Click to toggle status"
                 >
@@ -393,7 +351,7 @@ export default function Maintenance() {
             accessor: (log) => Number(log.cost || 0),
             render: (log) => (
               <span className="font-extrabold text-red-400 tabular-nums whitespace-nowrap">
-                - EGP {formatWholeNumber(Number(log.cost || 0))}
+                - {currency} {formatWholeNumber(Number(log.cost || 0))}
               </span>
             ),
           },
@@ -493,7 +451,7 @@ export default function Maintenance() {
                 onClick={() => setStatus("Repaired / Fixed")}
                 className={`py-2 px-3 rounded-xl border text-xs font-bold flex items-center justify-center gap-2 transition-all ${
                   status === "Repaired / Fixed"
-                    ? "bg-indigo-600 text-white border-indigo-500 shadow-md shadow-slate-500/20"
+                    ? "bg-emerald-700 text-white border-emerald-600 shadow-md shadow-emerald-500/20"
                     : "bg-slate-800 text-slate-400 border-white/10 hover:bg-slate-700"
                 }`}
               >
@@ -505,7 +463,7 @@ export default function Maintenance() {
 
           {/* Cost */}
           <div className="space-y-1">
-            <Label className="text-slate-200 text-xs font-semibold">Repair / Maintenance Cost (EGP)</Label>
+            <Label className="text-slate-200 text-xs font-semibold">{isRtl ? "تكلفة الإصلاح والصيانة (ج.م.)" : "Repair / Maintenance Cost (EGP)"}</Label>
             <Input
               type="number"
               step="0.5"

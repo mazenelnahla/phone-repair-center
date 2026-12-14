@@ -1,28 +1,27 @@
 import { FormEvent, useEffect, useState } from "react";
 import { PlusCircle, X } from "lucide-react";
-import { createRecord } from "../../DataHandle/storage";
+import { createRecord, type SessionRecord } from "../../DataHandle/storage";
 import { loadStations, Station } from "../../DataHandle/Station";
-import { loadPhoneBrands } from "../../DataHandle/phoneBrands";
+import { loadDeviceBrands } from "../../DataHandle/deviceBrands";
 import { parsePayment } from "../../lib/payment";
 import { useLanguage } from "../../context/LanguageContext";
 import Dialog, { DialogDescription, DialogHeader, DialogTitle } from "../ui/Dialog";
 import Field from "../ui/Field";
-import Label from "../ui/Label";
 
 const paymentDigits = /^[0-9٠-٩۰-۹]*$/;
 
 interface NewSessionDialogProps {
   open: boolean;
+  records: SessionRecord[];
   onOpenChange: (open: boolean) => void;
   onSuccess?: () => void;
 }
 
-export default function NewSessionDialog({ open, onOpenChange, onSuccess }: NewSessionDialogProps) {
+export default function NewSessionDialog({ open, records, onOpenChange, onSuccess }: NewSessionDialogProps) {
   const { t, language } = useLanguage();
   const isAr = language === "ar";
-  const [brand, setBrand] = useState("Apple");
-  const [phoneBrands, setPhoneBrands] = useState<string[]>([]);
-  const [brandLoadFailed, setBrandLoadFailed] = useState(false);
+  const [brand, setBrand] = useState("");
+  const [brands, setBrands] = useState<string[]>([]);
   const [models, setModels] = useState<Station[]>([]);
   const [receivedAmount, setReceivedAmount] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -31,33 +30,26 @@ export default function NewSessionDialog({ open, onOpenChange, onSuccess }: NewS
   useEffect(() => {
     if (!open) return;
     let active = true;
-    setBrand("Apple");
+    setBrand("");
     setReceivedAmount("");
-    setPhoneBrands([]);
-    setBrandLoadFailed(false);
-    loadPhoneBrands().then((brands) => {
-      if (active) {
-        setPhoneBrands(brands);
-        setBrand(brands[0] ?? "");
-      }
-    }).catch(() => {
-      if (active) setBrandLoadFailed(true);
+    setBrands([]);
+    setModels([]);
+    loadDeviceBrands().catch(() => []).then((suggestions) => {
+      if (active) setBrands(suggestions);
     });
     setError("");
     loadStations().then((stations) => {
       if (active) setModels(stations);
-    }).catch(() => {
-      if (active) setModels([]);
     });
     return () => { active = false; };
   }, [open]);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!phoneBrands.includes(brand)) return;
     const form = new FormData(event.currentTarget);
     const text = (field: string) => String(form.get(field) ?? "").trim();
-    if (!text("customer") || !text("model") || !text("issue")) {
+    const category = text("category");
+    if (!text("customer") || !category || !text("model") || !text("issue")) {
       setError(isAr ? "أكمل الحقول المطلوبة." : "Complete the required fields.");
       return;
     }
@@ -77,7 +69,8 @@ export default function NewSessionDialog({ open, onOpenChange, onSuccess }: NewS
         endTime: "",
         customerName: text("customer"),
         customerPhone: text("phone"),
-        stationType: brand,
+        repairCategory: categories.find((name) => name.toLowerCase() === category.toLowerCase()) ?? category,
+        stationType: brand.trim(),
         stationName: text("model"),
         gameType: "",
         sessionNotes: text("issue"),
@@ -97,6 +90,11 @@ export default function NewSessionDialog({ open, onOpenChange, onSuccess }: NewS
 
   if (!open) return null;
 
+  const categories = [...new Set(records.map((record) => record.repairCategory ?? "").filter(Boolean))].sort();
+  const matchingModels = models.filter(
+    (model) => (model.stationType ?? "").toLowerCase() === brand.trim().toLowerCase()
+  );
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/70 backdrop-blur-md p-4">
@@ -113,7 +111,6 @@ export default function NewSessionDialog({ open, onOpenChange, onSuccess }: NewS
             </div>
           </DialogHeader>
           <form onSubmit={submit} className="space-y-4">
-            {brandLoadFailed && <p role="alert" className="text-sm text-red-400">{isAr ? "تعذر تحميل مورّدي الهواتف. أغلق النموذج وافتحه مجدداً." : "Could not load phone vendors. Close and reopen the form to retry."}</p>}
             {error && <p role="alert" className="text-sm text-red-400">{error}</p>}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <Field id="customer" name="customer" label={t("colCustomerName")} required />
@@ -130,15 +127,31 @@ export default function NewSessionDialog({ open, onOpenChange, onSuccess }: NewS
                 pattern="01[0-9]{9}"
                 title={isAr ? "أدخل 11 رقمًا تبدأ بـ 01" : "Enter 11 digits starting with 01"}
               />
-              <div className="grid gap-1">
-                <Label htmlFor="brand">{t("colDeviceType")}</Label>
-                <select id="brand" disabled={!phoneBrands.length} value={brand} onChange={(event) => setBrand(event.target.value)} className="h-10 rounded-xl border app-shell-divider bg-[var(--shell-workspace)] px-3 text-sm">
-                  {phoneBrands.map((name) => <option key={name}>{name}</option>)}
-                </select>
-              </div>
-              <Field id="model" name="model" label={t("colVendor")} list="phone-models" required />
-              <datalist id="phone-models">
-                {models.filter((model) => model.stationType === brand).map((model) => <option key={model.id} value={model.name} />)}
+              <Field
+                id="category"
+                label={t("repairCategory")}
+                placeholder={t("repairCategoryPlaceholder")}
+                list="repair-categories"
+                maxLength={80}
+                required
+              />
+              <datalist id="repair-categories">
+                {categories.map((name) => <option key={name} value={name} />)}
+              </datalist>
+              <Field
+                id="brand"
+                label={t("optionalBrand")}
+                list="repair-brands"
+                maxLength={80}
+                value={brand}
+                onChange={(event) => setBrand(event.target.value)}
+              />
+              <datalist id="repair-brands">
+                {brands.map((name) => <option key={name} value={name} />)}
+              </datalist>
+              <Field id="model" label={t("colVendor")} list="repair-models" required />
+              <datalist id="repair-models">
+                {matchingModels.map((model) => <option key={model.id} value={model.name} />)}
               </datalist>
               <Field
                 id="received"
@@ -159,7 +172,7 @@ export default function NewSessionDialog({ open, onOpenChange, onSuccess }: NewS
             </div>
             <div className="flex justify-end gap-2 pt-4 border-t app-shell-divider">
               <button type="button" onClick={() => onOpenChange(false)} className="h-10 px-4 rounded-xl border app-shell-divider text-xs font-semibold">{t("cancel")}</button>
-              <button type="submit" disabled={submitting || !phoneBrands.length} className="h-10 px-5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold inline-flex items-center gap-2 disabled:opacity-50">
+              <button type="submit" disabled={submitting} className="h-10 px-5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold inline-flex items-center gap-2 disabled:opacity-50">
                 <PlusCircle size={16} />
                 {t("save")}
               </button>

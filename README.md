@@ -1,6 +1,6 @@
-# Phone Repair Center
+# Repair Center
 
-A local repair shop app adapted from the PlayStation reservation dashboard. It keeps the dashboard, sidebar, light and dark themes, and English and Arabic navigation.
+A local repair shop app for phones, computers, appliances, and other items. The app supports English and Arabic and lets each shop set its own name and logo.
 
 ## Run locally
 
@@ -15,20 +15,20 @@ Open [the local app](http://127.0.0.1:5175). On first launch, choose English or 
 
 ## Activate a subscription
 
-1. After completing first-run setup, copy the request code for the selected plan from the Phone Repair Center subscription screen.
+1. After completing first-run setup, copy the request code for the selected plan from the Repair Center subscription screen.
 2. From the standalone `license-generator` project, run `npm start` and open [the license generator](http://127.0.0.1:3000). Paste the request code and generate a license key.
-3. Paste the generated key into the Phone Repair Center subscription screen and activate it.
+3. Paste the generated key into the Repair Center subscription screen and activate it.
 
 ## Repair workflow
 
-1. Use **New Repair Ticket** to enter a customer's contact details, phone model, reported issue, and estimated labor.
-2. Use **Add Parts** on an open ticket to add parts from the catalog. Administrators manage phone model suggestions and the parts catalog.
+1. Use **New Repair Ticket** to enter the customer details, repair category, model or item name, reported issue, and any payment received. Brand is optional. Categories from earlier tickets appear as suggestions, and the dashboard and Repair History support filtering by category.
+2. Use **Add Parts** on an open ticket to add parts from the catalog. Administrators manage brand and model suggestions under **Models** and inventory under **Parts Catalog**.
 3. Use **Device Pickup** to enter the repair service performed, review parts, set the final labor charge, and close the ticket. Print receipts from the pickup dialog or Repair History.
 4. Use **Reports** for completed repair revenue and **Maintenance** for the shop's equipment expenses.
 
 ## Parts inventory
 
-Set starting quantities and update on-hand counts in **Admin Settings → Parts Catalog**. Existing catalog entries start at zero until you enter their on-hand counts.
+In **Parts Catalog**, administrators can select **Add Part** to set a starting quantity or click a stock count to update it. Existing catalog entries start at zero until you enter their on-hand counts.
 
 Adding a part to a repair deducts it immediately. Reducing the quantity or removing a part from an open repair returns it to stock. The dashboard lists parts with zero stock and links administrators to the catalog to restock or remove them.
 

@@ -270,12 +270,13 @@ const Login = ({ theme = "dark", toggleTheme }: LoginProps) => {
             {/* Success Message */}
             {success && (
               <motion.div
-                className="flex items-center gap-2 p-2.5 bg-slate-950/40 light:bg-slate-100/90 border border-slate-500/50 light:border-slate-300 rounded-lg shadow-sm"
+                role="status"
+                className="status-success flex items-center gap-2 p-2.5 bg-emerald-500/10 border border-emerald-500/30 rounded-lg shadow-sm"
                 initial={{ opacity: 0, y: -10 }}
                 animate={{ opacity: 1, y: 0 }}
               >
-                <CheckCircle className="text-slate-400 light:text-slate-700 shrink-0" size={18} />
-                <span className="text-slate-300 light:text-slate-950 text-xs sm:text-sm font-bold">
+                <CheckCircle className="shrink-0" size={18} />
+                <span className="text-xs sm:text-sm font-bold">
                   {isLogin
                     ? t("loginSuccess")
                     : t("accountCreatedSuccess")}

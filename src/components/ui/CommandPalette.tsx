@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   Archive,
-  Smartphone,
+  ClipboardList,
   Globe,
   Moon,
   PanelLeft,
@@ -57,8 +57,8 @@ export function CommandPalette({
         id: "nav-home",
         label: t("jobs"),
         group: navGroup,
-        keywords: "dashboard home phone repairs open tickets",
-        Icon: Smartphone,
+        keywords: "dashboard home repairs open tickets",
+        Icon: ClipboardList,
         action: () => navigate("/"),
       },
       {

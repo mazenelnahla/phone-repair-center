@@ -5,9 +5,7 @@ import {
   Calendar,
   CalendarRange,
   Clock,
-  Smartphone,
   MessageCircle,
-  Search as SearchIcon,
   Trash2,
   User,
   ArrowDown,
@@ -27,7 +25,6 @@ import {
   updateRecord,
 } from "./DataHandle/storage";
 import { useLanguage } from "./context/LanguageContext";
-import Input from "./components/ui/Input";
 import Button from "./components/ui/Button";
 import DataGrid, { type DataGridColumn } from "./components/ui/DataGrid";
 import DeleteDialog from "./components/Dialog/DeleteDialog";
@@ -75,7 +72,6 @@ export default function Reports() {
   // Search & table state
   const [query, setQuery] = useState("");
   const [showTodayOnly, setShowTodayOnly] = useState(false);
-  const [showMissingOut, setShowMissingOut] = useState(false);
   const [page, setPage] = useState(0);
   const PAGE_SIZE = 10;
 
@@ -173,9 +169,6 @@ export default function Reports() {
         if (showTodayOnly) return startDate === todayStr;
         return selectedMonth === "ALL" || startDate.slice(0, 7) === selectedMonth;
       })
-      .filter((r) =>
-        showMissingOut ? !r.Date_out || r.Date_out.toString().trim() === "" : true,
-      )
       .filter((r) => includesAllFields(r, query, isAr))
       .slice();
 
@@ -187,13 +180,13 @@ export default function Reports() {
       return db - da;
     });
     return arr;
-  }, [records, selectedMonth, showTodayOnly, todayStr, showMissingOut, query, isAr]);
+  }, [records, selectedMonth, showTodayOnly, todayStr, query, isAr]);
 
   // Staff / technician breakdown
   const techBreakdown = useMemo(() => {
     const map = new Map<string, { name: string; total: number; count: number }>();
     periodRecords.forEach((r) => {
-      const tech = getShiftStaff(r) || "Unassigned";
+      const tech = getShiftStaff(r) || (isAr ? "غير محدد" : "Unassigned");
       const price = parsePrice(r.MaintinancePrice);
       if (!map.has(tech)) map.set(tech, { name: tech, total: 0, count: 0 });
       const entry = map.get(tech)!;
@@ -201,7 +194,7 @@ export default function Reports() {
       entry.count += 1;
     });
     return Array.from(map.values()).sort((a, b) => b.total - a.total);
-  }, [periodRecords]);
+  }, [periodRecords, isAr]);
 
   async function confirmDeleteRecordAction() {
     if (!confirmDelete) return;
@@ -220,12 +213,12 @@ export default function Reports() {
       <div className="flex shrink-0 flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-white/10 light:border-slate-200 pb-5">
         <div>
           <h1 className="text-2xl font-bold text-white light:text-slate-900 tracking-tight">
-            {isAr ? "المالية والأرشيف" : "Finance & History"}
+            {isAr ? "المالية وسجل الإصلاحات" : "Finance & Repair History"}
           </h1>
           <p className="text-xs text-slate-400 light:text-slate-500">
             {isAr
-              ? "ملخص الأرباح المالية وسجل الجلسات الكامل في شاشة واحدة"
-              : "Unified financial summary, daily breakdown, and searchable repair history"}
+              ? "راجع الأرباح اليومية والشهرية وابحث في سجل الإصلاحات."
+              : "Review daily and monthly profits and search repair tickets."}
           </p>
         </div>
 
@@ -388,49 +381,18 @@ export default function Reports() {
         </motion.section>
       </div>
 
-      {/* Session History */}
-      <div className="flex min-h-56 min-w-0 flex-1 flex-col gap-3 rounded-2xl bg-slate-900/90 light:bg-white border border-white/10 light:border-slate-300 p-3 sm:min-h-44 sm:gap-4 sm:p-5 print:block">
-        <div className="flex shrink-0 flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-white/10 light:border-slate-200 pb-4">
-          <div className="relative flex-1 max-w-sm">
-            <Input
-              className="w-full h-10 text-sm pl-9"
-              placeholder={t("searchPlaceholder")}
-              value={query}
-              onChange={(e) => {
-                setQuery(e.target.value);
-                setPage(0);
-              }}
-            />
-            <SearchIcon className="w-4 h-4 absolute left-3 top-3 text-slate-400 pointer-events-none" />
-          </div>
-
-          <div className="flex items-center gap-3 flex-wrap">
-            <button
-              type="button"
-              onClick={() => {
-                setShowMissingOut((s) => !s);
-                setPage(0);
-              }}
-              className={`flex items-center gap-2 px-3 py-2 rounded-xl border text-xs font-semibold transition-all ${
-                showMissingOut
-                  ? "bg-amber-500 text-slate-950 border-amber-400"
-                  : "bg-slate-800/80 light:bg-slate-100 text-slate-200 light:text-slate-800 border-white/10 light:border-slate-300 hover:bg-slate-700/80"
-              }`}
-            >
-              <Smartphone className="h-4 w-4" />
-              <span>{t("underMaintenance")}</span>
-            </button>
-
-            <span className="text-xs font-semibold text-slate-400 light:text-slate-600">
-              {t("showingRecords")}{" "}
-              <span className="text-white light:text-slate-900 font-bold">{filteredRecords.length}</span>{" "}
-              {t("records")}
-            </span>
-          </div>
-        </div>
-
+      {/* Repair History */}
+      <div className="flex w-full min-h-56 min-w-0 flex-1 flex-col gap-3 sm:min-h-44 sm:gap-4 print:block">
         <PrintTable
           filtered={filteredRecords}
+          search={{
+            value: query,
+            onChange: (value) => {
+              setQuery(value);
+              setPage(0);
+            },
+          }}
+          refreshData={refreshData}
           page={page}
           setPage={setPage}
           PAGE_SIZE={PAGE_SIZE}
@@ -449,18 +411,13 @@ export default function Reports() {
 
       <DeleteDialog
         open={!!confirmDelete}
-        onOpenChange={(open) => !open && setConfirmDelete(null)}
-        setItems={setRecords}
-        handleDeleteRecord={setConfirmDelete}
-        confirmDeleteRecordAction={confirmDeleteRecordAction}
-        setConfirmDelete={setConfirmDelete}
-        confirmDelete={confirmDelete}
-        Button={Button}
-        Trash2={Trash2}
+        onClose={() => setConfirmDelete(null)}
+        onConfirm={confirmDeleteRecordAction}
       />
 
       <DataEntryDialog
         open={dataEntryOpen}
+        records={records}
         onOpenChange={setDataEntryOpen}
         onSuccess={refreshData}
       />
@@ -521,6 +478,7 @@ export function includesAllFields(item: RecordItem, q: string, isAr = false) {
   const blob = [
     ...FIELD_ORDER.map((k) => normalize(item[k])),
     item.customerName,
+    item.repairCategory,
     getShiftStaff(item),
     getCustomerPhone(item),
     getEgyptianMobile(getCustomerPhone(item)),
@@ -561,6 +519,8 @@ function formatCompactDateTime(dateStr: string | undefined) {
 
 interface PrintTableProps {
   filtered: RecordItem[];
+  search: { value: string; onChange: (value: string) => void };
+  refreshData: () => Promise<void>;
   page: number;
   setPage: React.Dispatch<React.SetStateAction<number>>;
   PAGE_SIZE: number;
@@ -572,6 +532,8 @@ interface PrintTableProps {
 
 export function PrintTable({
   filtered,
+  search,
+  refreshData,
   page,
   setPage,
   PAGE_SIZE,
@@ -583,24 +545,9 @@ export function PrintTable({
   const columns: DataGridColumn<RecordItem>[] = useMemo(
     () => [
       {
-        key: "index",
-        header: "#",
-        headerLabel: "#",
-        width: "56px",
-        minWidth: 56,
-        sortable: false,
-        filterable: false,
-        hideable: false,
-        render: (_r, idx) => (
-          <span className="font-bold text-slate-400 light:text-slate-600 tabular-nums">
-            {idx + 1}
-          </span>
-        ),
-      },
-      {
         key: "dateIn",
-        header: language === "ar" ? "البدء" : "Start",
-        width: "110px",
+        header: t("colDateIn"),
+        minWidth: 156,
         accessor: (r) => r.Date_in || "",
         render: (r) => {
           const { date, time } = formatCompactDateTime(r.Date_in);
@@ -620,8 +567,8 @@ export function PrintTable({
       },
       {
         key: "customer",
-        header: language === "ar" ? "العميل" : "Customer",
-        minWidth: 140,
+        header: t("colCustomerName"),
+        minWidth: 168,
         flex: 1.25,
         accessor: (r) => r.customerName || r.CustomerName || "",
         render: (r) => (
@@ -632,7 +579,7 @@ export function PrintTable({
       },
       {
         key: "customerPhone",
-        header: language === "ar" ? "الهاتف" : "Phone",
+        header: t("colCustomerPhone"),
         minWidth: 168,
         accessor: (r) => getEgyptianMobile(getCustomerPhone(r)) || getCustomerPhone(r),
         render: (r) => {
@@ -664,7 +611,7 @@ export function PrintTable({
       },
       {
         key: "customerNotes",
-        header: language === "ar" ? "الملاحظات" : "Notes",
+        header: t("colRepairIssue"),
         minWidth: 180,
         accessor: (r) => getHistoryNotes(r, language === "ar"),
         render: (r) => (
@@ -675,20 +622,27 @@ export function PrintTable({
       },
       {
         key: "station",
-        header: language === "ar" ? "الجهاز" : "Device",
-        minWidth: 120,
+        header: t("colVendor"),
+        minWidth: 150,
         flex: 1,
-        accessor: (r) => r.VendorName || "",
+        accessor: (r) => [r.stationType, r.stationName].filter(Boolean).join(" "),
         render: (r) => (
           <span className="font-medium text-slate-300 light:text-slate-700 truncate block">
-            {r.VendorName || "—"}
+            {[r.stationType, r.stationName].filter(Boolean).join(" ") || "—"}
           </span>
         ),
       },
       {
+        key: "repairCategory",
+        header: t("repairCategory"),
+        minWidth: 140,
+        accessor: (r) => r.repairCategory || "",
+        render: (r) => r.repairCategory || "—",
+      },
+      {
         key: "shiftStaff",
-        header: language === "ar" ? "موظف الوردية" : "Shift Staff",
-        minWidth: 120,
+        header: t("colTechnician"),
+        minWidth: 158,
         accessor: getShiftStaff,
         render: (r) => {
           const staff = getShiftStaff(r);
@@ -697,8 +651,8 @@ export function PrintTable({
       },
       {
         key: "total",
-        header: language === "ar" ? "الإجمالي" : "Total",
-        minWidth: 110,
+        header: t("colCost"),
+        minWidth: 144,
         flex: 0.9,
         accessor: (r) => parsePrice(r.MaintinancePrice),
         filterFn: (r, filterText) => {
@@ -715,14 +669,14 @@ export function PrintTable({
       },
       {
         key: "dateOut",
-        header: language === "ar" ? "الانتهاء" : "End",
-        width: "104px",
+        header: t("colDateOut"),
+        minWidth: 162,
         accessor: (r) => r.Date_out || "",
         filterOptions: [
-          { value: "all", label: "All" },
-          { value: "active", label: t("activeBadgeText") },
+          { value: "all", label: t("filterAll") },
+          { value: "active", label: t("inProgress") },
           { value: "archived", label: t("waitingForParts") },
-          { value: "completed", label: "Done" },
+          { value: "completed", label: t("checkedOut") },
         ],
         defaultFilterOption: "all",
         filterFn: (r, filterText, optVal) => {
@@ -731,7 +685,7 @@ export function PrintTable({
           if (optVal === "archived" && !(isMissing && r.archivedAt)) return false;
           if (optVal === "completed" && isMissing) return false;
           if (filterText) {
-            const outText = isMissing ? (r.archivedAt ? t("waitingForParts") : "open repair") : String(r.Date_out);
+            const outText = isMissing ? t(r.archivedAt ? "waitingForParts" : "inProgress") : String(r.Date_out);
             if (!outText.toLowerCase().includes(filterText.toLowerCase())) return false;
           }
           return true;
@@ -740,7 +694,7 @@ export function PrintTable({
           if (isOpenRepair(r)) {
             return (
               <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase bg-amber-500/20 text-amber-300 border border-amber-500/30">
-                {t(r.archivedAt ? "waitingForParts" : "activeBadgeText")}
+                {t(r.archivedAt ? "waitingForParts" : "inProgress")}
               </span>
             );
           }
@@ -751,7 +705,7 @@ export function PrintTable({
                 {date}
               </span>
               {time && (
-                <span className="text-[11px] font-mono text-indigo-400 light:text-indigo-600">
+                <span className="text-[11px] font-mono status-success">
                   {time}
                 </span>
               )}
@@ -763,8 +717,8 @@ export function PrintTable({
         key: "actions",
         header: t("colActions"),
         headerLabel: t("colActions"),
-        width: "84px",
-        minWidth: 84,
+        width: "100px",
+        minWidth: 100,
         align: "center",
         sortable: false,
         filterable: false,
@@ -794,15 +748,17 @@ export function PrintTable({
   return (
     <DataGrid
       data={filtered}
+      bulkDelete={{ remove: (record) => deleteRecord(record.id), refresh: refreshData }}
       columns={columns}
       rowKey={(r) => r.id}
       page={page}
       onPageChange={setPage}
       defaultPageSize={PAGE_SIZE}
-      searchable={false}
+      externalSearch={search}
+      searchPlaceholder={t("searchPlaceholder")}
       className="flex min-h-0 flex-1 flex-col print:block"
       viewportClassName="min-h-0 max-h-none flex-1 overscroll-contain"
-      viewportLabel={language === "ar" ? "سجل الإصلاحات" : "Repair history"}
+      viewportLabel={t("archiveTable")}
       defaultDensity="compact"
       onRowClick={onRowClick}
       printId="print-area"
@@ -814,10 +770,10 @@ export function PrintTable({
         return (
           <div className="mb-2 hidden print:flex print:justify-between print:items-center p-2">
             <div className="text-base font-bold text-slate-900">
-              Repair History ({rows.length} items)
+              {t("archiveTable")} ({rows.length})
             </div>
             <div className="text-xs text-slate-700">
-              Total Revenue:{" "}
+              {t("grossRevenue")}{" "}
               <span className="font-bold text-slate-700">
                 EGP {formatWholeNumber(totalProfit)}
               </span>

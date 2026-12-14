@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { AppLogo } from "../config/appConfig";
+import { AppLogo, appConfig } from "../config/appConfig";
 import { useLanguage } from "../context/LanguageContext";
 
 const inputClass = "w-full rounded-lg border border-slate-600 bg-slate-800 px-3 py-2 text-white";
@@ -82,11 +82,11 @@ export default function VenueSetup({ needsAdmin }: { needsAdmin: boolean }) {
         <fieldset disabled={saving} className="space-y-4">
           <label className="block space-y-1">
             <span>{isRtl ? "اسم مركز الصيانة بالإنجليزية" : "Repair Center name in English"}</span>
-            <input name="nameEn" lang="en" dir="ltr" defaultValue="Phone Repair Center" required maxLength={100} className={inputClass} autoFocus />
+            <input name="nameEn" lang="en" dir="ltr" defaultValue={appConfig.appName} required maxLength={100} className={inputClass} autoFocus />
           </label>
           <label className="block space-y-1">
             <span>{isRtl ? "اسم مركز الصيانة بالعربية" : "Repair Center name in Arabic"}</span>
-            <input name="nameAr" lang="ar" dir="rtl" defaultValue="مركز صيانة الهواتف" required maxLength={100} className={inputClass} />
+            <input name="nameAr" lang="ar" dir="rtl" defaultValue={appConfig.appNameAr} required maxLength={100} className={inputClass} />
           </label>
           <label className="block space-y-1">
             <span>{isRtl ? "شعار مركز الصيانة (اختياري)" : "Repair Center icon (optional)"}</span>

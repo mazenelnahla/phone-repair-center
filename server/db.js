@@ -58,6 +58,7 @@ export async function initializeDatabase({ seedDefaultAdmin = true } = {}) {
       startTime TEXT NOT NULL,
       customerName TEXT NOT NULL,
       customerPhone TEXT NOT NULL,
+      repairCategory TEXT NOT NULL DEFAULT '',
       stationType TEXT NOT NULL,
       stationName TEXT NOT NULL,
       gameType TEXT NOT NULL,
@@ -75,13 +76,10 @@ export async function initializeDatabase({ seedDefaultAdmin = true } = {}) {
       active INTEGER NOT NULL DEFAULT 1
     );
 
-    INSERT OR IGNORE INTO phoneBrands (name)
-    VALUES ('Apple'), ('Samsung'), ('Google'), ('Xiaomi'), ('Oppo'), ('Huawei'), ('Other');
-
     CREATE TABLE IF NOT EXISTS stations (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       name TEXT NOT NULL,
-      stationType TEXT DEFAULT 'Apple',
+      stationType TEXT DEFAULT '',
       UNIQUE (stationType, name)
     );
 
@@ -144,6 +142,9 @@ export async function initializeDatabase({ seedDefaultAdmin = true } = {}) {
     }
     if (!columns.includes("paidPiastres")) {
       database.exec("ALTER TABLE sessions ADD COLUMN paidPiastres INTEGER CHECK (paidPiastres >= 0)");
+    }
+    if (!columns.includes("repairCategory")) {
+      database.exec("ALTER TABLE sessions ADD COLUMN repairCategory TEXT NOT NULL DEFAULT ''");
     }
   }).immediate();
 
@@ -231,18 +232,8 @@ export async function initializeDatabase({ seedDefaultAdmin = true } = {}) {
       ).run(adminId, "admin@admin.com", "Admin Staff", defaultPassword, 1, now, now);
       console.log("🔑 Default admin user seeded: admin@admin.com / 123456");
     }
-
-    const vCount = database.prepare("SELECT COUNT(*) as count FROM stations").get();
-    if (vCount.count === 0) {
-      const insertStation = database.prepare("INSERT INTO stations (name, stationType) VALUES (?, ?)");
-      insertStation.run("iPhone 15", "Apple");
-      insertStation.run("Galaxy S24", "Samsung");
-      insertStation.run("Pixel 8", "Google");
-      insertStation.run("Redmi Note 13", "Xiaomi");
-      console.log("Default phone models seeded");
-    }
   } catch (err) {
-    console.error("Failed to seed default admin or device categories:", err);
+    console.error("Failed to seed the default admin:", err);
   }
 
   isDbInitialized = true;

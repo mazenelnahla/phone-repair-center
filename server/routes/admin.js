@@ -1,8 +1,28 @@
+import { requireAdmin } from "../middleware/userSession.js";
+import { getVenue } from "./setup.js";
 import express from "express";
 import bcrypt from "bcryptjs";
 import { getDb } from "../db.js";
 
 const router = express.Router();
+
+router.put("/app-name", requireAdmin, async (req, res) => {
+  const { nameEn, nameAr, password } = req.body ?? {};
+  if (![nameEn, nameAr].every(name => typeof name === "string" && name.trim() && name.length <= 100)) {
+    return res.sendStatus(400);
+  }
+  const db = getDb();
+  const admin = db.prepare("SELECT password FROM users WHERE id = ? AND isAdmin = 1").get(req.user.id);
+  if (!admin || typeof password !== "string" || !await bcrypt.compare(password, admin.password)) {
+    return res.sendStatus(403);
+  }
+
+  db.prepare("UPDATE venueSettings SET nameEn = ?, nameAr = ? WHERE id = 1")
+    .run(nameEn.trim(), nameAr.trim());
+  const venue = getVenue();
+  req.app.locals.onVenueConfigured?.(venue);
+  res.json({ nameEn: venue.nameEn, nameAr: venue.nameAr });
+});
 
 // Reset Database (Admin only, retains admin users & default categories)
 router.post("/reset-database", async (req, res) => {

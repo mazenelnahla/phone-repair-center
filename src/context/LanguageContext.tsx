@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useEffect, useState, ReactNode } from "react";
-import { appConfig } from "../config/appConfig";
+import { appConfig, applyVenueBranding } from "../config/appConfig";
 
 export type Language = "en" | "ar";
 
@@ -55,7 +55,7 @@ export const translations = {
     footerCopyright: "",
 
     // Search & Filter
-    searchPlaceholder: "Search customer, phone model, or staff…",
+    searchPlaceholder: "Search customer, item, category, or staff…",
     searchAnyField: "Search in all fields",
     advancedSearch: "Advanced Search (Dates)",
     dateInFrom: "From Start Time",
@@ -77,8 +77,12 @@ export const translations = {
     colDateIn: "Received At",
     colCustomerName: "Customer Name",
     colCustomerPhone: "Customer Phone",
-    colDeviceType: "Phone Brand",
-    colVendor: "Phone Model",
+    colDeviceType: "Brand",
+    optionalBrand: "Brand (optional)",
+    repairCategory: "Repair Category",
+    repairCategoryPlaceholder: "e.g. Laptop or Appliance",
+    uncategorizedRepair: "Uncategorized",
+    colVendor: "Model or Item Name",
     colIssue: "Reported Issue",
     colCost: "Total Price",
     colTechnician: "Staff Member",
@@ -103,7 +107,7 @@ export const translations = {
     todaysRevenue: "Today's Revenue",
     activeSessionsCard: "Open Repairs",
     completedTodayCard: "Picked Up Today",
-    currentCapacityCard: "Brands in Repair",
+    currentCapacityCard: "Categories in Repair",
     live: "Live",
     inProgress: "In Repair",
     checkedOut: "Picked Up",
@@ -137,7 +141,7 @@ export const translations = {
     updatingTicket: "Updating ticket…",
     ticketArchiveError: "Could not move the ticket. Try again.",
     activeBadgeText: "Active",
-    allStationsTab: "All Brands",
+    allStationsTab: "All Categories",
     activeSessionBadge: "In Repair",
     warning5MinsBadge: " 5 MINS REMAINING!",
     overtimeBadge: " OVERTIME / DELAYED",
@@ -191,13 +195,13 @@ export const translations = {
 
     // Dialogs
     deviceCheckIn: "New Repair Ticket",
-    deviceCheckInDesc: "Record customer details, device model, issue, and payment received.",
+    deviceCheckInDesc: "Record customer details, the item and its category, the issue, and any payment received.",
     checkOutDetails: "Repair Receipt & Pickup",
     checkOutDetailsDesc: "Review the labor charge and parts before pickup.",
     editRecord: "Edit Repair Ticket",
     editRecordDesc: "Update device, service, and billing details.",
-    addVendor: "Add Phone Model",
-    addVendorDesc: "Manage phone models.",
+    addVendor: "Add Model",
+    addVendorDesc: "Manage model suggestions.",
     deleteConfirmTitle: "Delete Repair Ticket",
     deleteConfirmDesc: "Delete this repair ticket from the records?",
 
@@ -223,8 +227,8 @@ export const translations = {
     todayTag: "Today",
     staffSalesContributions: "Staff Sales Contributions",
     employeeRevenueBreakdown: "Revenue breakdown generated per employee shift",
-    techProfitTitle: "Technician Profit",
-    revenueContribPerTech: "Revenue contribution per technician",
+    techProfitTitle: "Repair Revenue by Staff Member",
+    revenueContribPerTech: "Completed repairs and share of revenue",
     noTechDataMonth: "No technician data for this month.",
     ofMonthTotal: "of month total",
     viewReceipt: "Receipt",
@@ -318,7 +322,7 @@ export const translations = {
     footerCopyright: "",
 
     // Search & Filter
-    searchPlaceholder: "ابحث عن عميل أو موديل هاتف أو موظف…",
+    searchPlaceholder: "ابحث عن عميل أو عنصر أو فئة أو موظف…",
     searchAnyField: "البحث في جميع البيانات",
     advancedSearch: "البحث المتقدم والتواريخ",
     dateInFrom: "من تاريخ البدء",
@@ -341,7 +345,11 @@ export const translations = {
     colCustomerName: "اسم العميل",
     colCustomerPhone: "رقم الهاتف",
     colDeviceType: "العلامة التجارية",
-    colVendor: "موديل الهاتف",
+    optionalBrand: "العلامة التجارية (اختياري)",
+    repairCategory: "فئة الإصلاح",
+    repairCategoryPlaceholder: "مثل حاسوب محمول أو جهاز منزلي",
+    uncategorizedRepair: "بدون فئة",
+    colVendor: "الموديل أو اسم العنصر",
     colIssue: "العطل المبلّغ عنه",
     colCost: "المبلغ الإجمالي",
     colTechnician: "الموظف المسؤول",
@@ -366,7 +374,7 @@ export const translations = {
     todaysRevenue: "أرباح اليوم",
     activeSessionsCard: "الإصلاحات المفتوحة",
     completedTodayCard: "الأجهزة المسلّمة اليوم",
-    currentCapacityCard: "العلامات التجارية قيد الإصلاح",
+    currentCapacityCard: "فئات الإصلاح المفتوحة",
     live: "مباشر",
     inProgress: "قيد الإصلاح",
     checkedOut: "تم التسليم",
@@ -400,7 +408,7 @@ export const translations = {
     updatingTicket: "جارٍ تحديث الطلب…",
     ticketArchiveError: "تعذّر نقل الطلب. حاول مرة أخرى.",
     activeBadgeText: "نشط",
-    allStationsTab: "جميع العلامات التجارية",
+    allStationsTab: "جميع الفئات",
     activeSessionBadge: "قيد الإصلاح",
     warning5MinsBadge: " متبقي ٥ دقائق فقط!",
     overtimeBadge: " تجاوز الوقت المحدد",
@@ -454,12 +462,12 @@ export const translations = {
 
     // Dialogs
     deviceCheckIn: "طلب إصلاح جديد",
-    deviceCheckInDesc: "سجّل بيانات العميل وموديل الهاتف والعطل والمبلغ المستلم.",
+    deviceCheckInDesc: "سجّل بيانات العميل والعنصر وفئته والعطل وأي مبلغ مستلم.",
     checkOutDetails: "فاتورة الإصلاح والتسليم",
     checkOutDetailsDesc: "راجع أجرة الإصلاح وقطع الغيار قبل التسليم.",
     editRecord: "تعديل طلب الإصلاح",
     editRecordDesc: "عدّل تفاصيل الجهاز والخدمة والتكلفة.",
-    addVendor: "إضافة موديل هاتف",
+    addVendor: "إضافة موديل",
     addVendorDesc: "إدارة موديلات الهواتف.",
     deleteConfirmTitle: "حذف طلب الإصلاح",
     deleteConfirmDesc: "هل تريد حذف طلب الإصلاح من السجل؟",
@@ -486,8 +494,8 @@ export const translations = {
     todayTag: "اليوم",
     staffSalesContributions: "مبيعات الموظفين والشفتات",
     employeeRevenueBreakdown: "إحصائيات الإيرادات والمبيعات المحققة لكل موظف",
-    techProfitTitle: "أرباح ومبيعات الموظفين",
-    revenueContribPerTech: "إيراد مبيعات كل موظف مسجل",
+    techProfitTitle: "إيرادات الإصلاحات حسب الموظف",
+    revenueContribPerTech: "عدد الإصلاحات المكتملة ونسبة الإيرادات",
     noTechDataMonth: "لا توجد بيانات موظفين لهذا الشهر.",
     ofMonthTotal: "من إجمالي أرباح الشهر",
     viewReceipt: "الفاتورة",
@@ -546,6 +554,7 @@ export const translations = {
 export type TranslationKey = keyof typeof translations.en;
 
 interface LanguageContextType {
+  updateAppNames: (names: { nameEn: string; nameAr: string }) => void;
   language: Language;
   setLanguage: (lang: Language) => void;
   toggleLanguage: () => void;
@@ -556,12 +565,19 @@ interface LanguageContextType {
 const LanguageContext = createContext<LanguageContextType | undefined>(undefined);
 
 export const LanguageProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
+  const [names, setNames] = useState(() => ({
+    nameEn: appConfig.appName, nameAr: appConfig.appNameAr || appConfig.appName,
+  }));
+  const updateAppNames: LanguageContextType["updateAppNames"] = (next) => {
+    applyVenueBranding({ ...next, logoUrl: appConfig.logoUrl });
+    setNames(next);
+  };
   const [language, setLanguageState] = useState<Language>(() => getSavedLanguage() ?? "en");
 
   useEffect(() => {
     applyLanguagePreference(language);
-    document.title = language === "ar" ? appConfig.appNameAr || appConfig.appName : appConfig.appName;
-  }, [language]);
+    document.title = language === "ar" ? names.nameAr : names.nameEn;
+  }, [language, names]);
 
   const setLanguage = (lang: Language) => {
     setLanguageState(lang);
@@ -572,7 +588,7 @@ export const LanguageProvider: React.FC<{ children: ReactNode }> = ({ children }
   };
 
   const t = (key: TranslationKey): string => {
-    if (key === "appName") return language === "ar" ? appConfig.appNameAr || appConfig.appName : appConfig.appName;
+    if (key === "appName") return language === "ar" ? names.nameAr : names.nameEn;
     if (key === "footerCopyright") return language === "ar" ? appConfig.copyrightTextAr || appConfig.copyrightText : appConfig.copyrightText;
     return translations[language][key] || translations.en[key] || key;
   };
@@ -580,7 +596,7 @@ export const LanguageProvider: React.FC<{ children: ReactNode }> = ({ children }
   const isRtl = language === "ar";
 
   return (
-    <LanguageContext.Provider value={{ language, setLanguage, toggleLanguage, t, isRtl }}>
+    <LanguageContext.Provider value={{ language, updateAppNames, setLanguage, toggleLanguage, t, isRtl }}>
       {children}
     </LanguageContext.Provider>
   );

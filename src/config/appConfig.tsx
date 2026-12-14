@@ -1,5 +1,5 @@
 import React from "react";
-import { Smartphone } from "lucide-react";
+import { Wrench } from "lucide-react";
 
 export interface AppConfig {
   /**
@@ -52,14 +52,14 @@ export interface AppConfig {
  * for different clients/venues.
  */
 export const appConfig: AppConfig = {
-  appName: "Phone Repair Center",
-  appNameAr: "مركز صيانة الهواتف",
+  appName: "Repair Center",
+  appNameAr: "مركز الصيانة",
   appSubtitle: "Device Repairs & Service",
-  appSubtitleAr: "صيانة وإصلاح الهواتف",
+  appSubtitleAr: "الصيانة والإصلاح",
   logoUrl: "", // e.g. "/logo.png" if using custom logo image
-  logoIcon: Smartphone,
-  copyrightText: "Phone Repair Center",
-  copyrightTextAr: "مركز صيانة الهواتف",
+  logoIcon: Wrench,
+  copyrightText: "Repair Center",
+  copyrightTextAr: "مركز الصيانة",
 };
 
 export function applyVenueBranding(venue: { nameEn: string; nameAr: string; logoUrl?: string }) {

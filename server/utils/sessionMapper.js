@@ -17,6 +17,7 @@ export function formatSession(row) {
     startTime,
     customerName,
     customerPhone,
+    repairCategory: row.repairCategory ?? "",
     stationType,
     stationName,
     gameType,

@@ -3,14 +3,16 @@ import { getDb } from "../db.js";
 
 const router = express.Router();
 
-router.get("/phone-brands", (_req, res) => {
+const brandPaths = ["/device-brands", "/phone-brands"];
+
+router.get(brandPaths, (_req, res) => {
   const brands = getDb().prepare(
     "SELECT name FROM phoneBrands WHERE active = 1 ORDER BY name = 'Other', name COLLATE NOCASE"
   ).pluck().all();
   res.json(brands);
 });
 
-router.post("/phone-brands", (req, res) => {
+router.post(brandPaths, (req, res) => {
   const name = typeof req.body?.name === "string" ? req.body.name.trim() : "";
   if (!name || name.length > 80) return res.sendStatus(400);
 
@@ -23,16 +25,8 @@ router.post("/phone-brands", (req, res) => {
   res.status(201).json(brand);
 });
 
-router.delete("/phone-brands/:name", (req, res) => {
-  const db = getDb();
-  const result = db.prepare(`
-    UPDATE phoneBrands SET active = 0
-    WHERE name = ? AND active = 1
-      AND (SELECT COUNT(*) FROM phoneBrands WHERE active = 1) > 1
-  `).run(req.params.name);
-
-  const brand = db.prepare("SELECT active FROM phoneBrands WHERE name = ?").get(req.params.name);
-  if (!result.changes && brand?.active) return res.sendStatus(409);
+router.delete(brandPaths.map((path) => `${path}/:name`), (req, res) => {
+  getDb().prepare("UPDATE phoneBrands SET active = 0 WHERE name = ?").run(req.params.name);
   res.sendStatus(204);
 });
 
@@ -52,19 +46,19 @@ router.get("/vendors", getStationsHandler);
 const saveStationHandler = (req, res) => {
   try {
     const db = getDb();
-    const { id, name, stationType } = req.body;
+    const { id, name, stationType = "" } = req.body;
     if (id) {
       db.prepare("UPDATE stations SET name = ?, stationType = ? WHERE id = ?").run(
         name,
-        stationType || "PS5 Station",
+        stationType,
         id
       );
-      res.json({ id, name, stationType: stationType || "PS5 Station" });
+      res.json({ id, name, stationType });
     } else {
       const info = db
         .prepare("INSERT INTO stations (name, stationType) VALUES (?, ?)")
-        .run(name, stationType || "PS5 Station");
-      res.json({ id: Number(info.lastInsertRowid), name, stationType: stationType || "PS5 Station" });
+        .run(name, stationType);
+      res.json({ id: Number(info.lastInsertRowid), name, stationType });
     }
   } catch (error) {
     res.status(500).json({ error: error.message });

@@ -2,7 +2,7 @@ import { AppLogo } from "../../config/appConfig";
 import React, { useEffect, useState } from "react";
 import Button from "../ui/Button";
 import Dialog, { DialogHeader, DialogTitle, DialogDescription } from "../ui/Dialog";
-import { Smartphone, Package, X, Check, UserCheck, Printer } from "lucide-react";
+import { Wrench, Package, X, Check, UserCheck, Printer } from "lucide-react";
 import { DataRecord, fetchSessionOrders, SessionOrder } from "../../DataHandle/storage";
 import AddSnackDialog from "./AddSnackDialog";
 import { formatWholeNumber, formatPayment } from "../../lib/payment";
@@ -148,14 +148,14 @@ export default function DetailedSessionReceipt({
               <div className="flex items-center justify-between border-b border-white/10 light:border-slate-200 pb-3 mb-4 no-print">
                 <div className="flex items-center gap-3">
                   <div className="p-3 rounded-xl bg-slate-500/20 light:bg-slate-100 border border-slate-500/30 text-slate-400 light:text-slate-700">
-                    <Smartphone className="w-6 h-6" />
+                    <Wrench className="w-6 h-6" />
                   </div>
                   <div>
                     <DialogTitle className="text-xl font-bold text-white light:text-slate-900 flex items-center gap-2">
                       {isAr ? "فاتورة الإصلاح والتسليم" : "Repair Receipt & Pickup"}
                     </DialogTitle>
                     <DialogDescription className="text-xs text-slate-400 light:text-slate-600">
-                      {isAr ? "الجهاز: " : "Device: "}<strong className="text-slate-400 light:text-slate-700">{session.Device_Type} - {session.VendorName}</strong>
+                      {[session.stationType, session.stationName].filter(Boolean).join(" ")}
                     </DialogDescription>
                   </div>
                 </div>
@@ -196,7 +196,10 @@ export default function DetailedSessionReceipt({
               </div>
 
               <div className="rounded-xl border app-shell-divider p-3 text-sm print:text-black">
-                <strong>#{session.id} · {session.stationType} {session.stationName}</strong>
+                <strong>#{session.id} · {[session.stationType, session.stationName].filter(Boolean).join(" ")}</strong>
+                {session.repairCategory && (
+                  <p className="mt-2 break-words"><strong>{t("repairCategory")}</strong> · {session.repairCategory}</p>
+                )}
                 {(session.sessionNotes || session.issue) && (
                   <p className="mt-2 whitespace-pre-wrap break-words"><strong>{t("colIssue")}</strong> · {session.sessionNotes || session.issue}</p>
                 )}
@@ -344,6 +347,7 @@ export default function DetailedSessionReceipt({
                 {canCheckout && <Button
                   type="button"
                   disabled={!ordersLoaded || saving}
+                  variant="success"
                   onClick={handleConfirmCheckout}
                   className="flex-1"
                 >

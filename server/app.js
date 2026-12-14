@@ -20,6 +20,7 @@ import { licenseGuardMiddleware } from "./middleware/licenseGuard.js";
 export async function startServer({ port, host, staticDir, desktopToken, onVenueConfigured }) {
   const app = express();
   app.locals.desktop = Boolean(desktopToken);
+  app.locals.onVenueConfigured = onVenueConfigured;
 
   if (desktopToken) {
     app.use((req, res, next) => {

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Smartphone, Timer, CheckCircle2, Wallet, AlertTriangle, Package } from "lucide-react";
+import { Wrench, Timer, CheckCircle2, Wallet, AlertTriangle, Package } from "lucide-react";
 import { Link } from "react-router-dom";
 import StationGrid from "./components/StationGrid";
 import DataEntryDialog from "./components/Dialog/DataEntryDialog";
@@ -83,18 +83,18 @@ export default function HomePage() {
     );
 
   const metrics = [
-    { label: t("activeSessionsCard"), value: activeRepairs.length, Icon: Timer, tone: "emerald" },
+    { label: t("activeSessionsCard"), value: activeRepairs.length, Icon: Timer, tone: "blue" },
     {
       label: t("currentCapacityCard"),
-      value: new Set(activeRepairs.map((record) => record.stationType)).size,
-      Icon: Smartphone,
+      value: new Set(activeRepairs.map((record) => record.repairCategory).filter(Boolean)).size,
+      Icon: Wrench,
       tone: "violet",
     },
     {
       label: t("completedTodayCard"),
       value: completedToday.length,
       Icon: CheckCircle2,
-      tone: "blue",
+      tone: "emerald",
     },
     {
       label: t("todaysRevenue"),
@@ -148,7 +148,7 @@ export default function HomePage() {
               {isAr ? "قطع نفد مخزونها" : "Out-of-stock parts"} ({outOfStock.length})
             </h2>
             {isAdmin && (
-              <Link to="/Admin?tab=menu" className="text-sm font-semibold underline">
+              <Link to="/Parts" className="text-sm font-semibold underline">
                 {isAr ? "إدارة مخزون القطع" : "Manage Parts Catalog"}
               </Link>
             )}
@@ -172,6 +172,7 @@ export default function HomePage() {
 
       <DataEntryDialog
         open={dataEntryOpen}
+        records={items}
         onOpenChange={setDataEntryOpen}
         onSuccess={refreshRecords}
       />

@@ -15,6 +15,7 @@ export async function loadStations<T = Station[]>(
 ): Promise<T> {
   try {
     const res = await fetch(`${API_URL}/stations`);
+    if (!res.ok) throw new Error("Could not load model suggestions");
     const names = await res.json();
     cache = names;
     return names as T;

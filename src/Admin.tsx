@@ -1,22 +1,19 @@
 import React, { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import { useSearchParams } from "react-router-dom";
+import { Navigate, useSearchParams } from "react-router-dom";
 import { useLanguage } from "./context/LanguageContext";
-import DataGrid from "./components/ui/DataGrid";
+import AppNameSettings from "./components/AppNameSettings";
 import { SubscriptionSummary } from "./components/ui/SubscriptionSummary";
 import {
   AlertTriangle,
-  Package,
-  Smartphone,
+  Wrench,
   KeyRound,
   Plus,
   Settings,
   Shield,
   Trash2,
 } from "./components/ui/Icons";
-import { addPhoneBrand, loadPhoneBrands, removePhoneBrand } from "./DataHandle/phoneBrands";
-import type { MenuItem } from "./DataHandle/storage";
-import { formatWholeNumber } from "./lib/payment";
+import { addDeviceBrand, loadDeviceBrands, removeDeviceBrand } from "./DataHandle/deviceBrands";
 
 interface StationItem {
   id: number;
@@ -29,55 +26,41 @@ export default function AdminPage() {
   const isAr = language === "ar";
   const [searchParams, setSearchParams] = useSearchParams();
   const tab = searchParams.get("tab");
-  const activeTab = tab === "menu" || tab === "system" ? tab : "stations";
+  const activeTab = tab === "system" ? tab : "stations";
 
-  // Stations & Rates
+  // Model suggestions
   const [stations, setStations] = useState<StationItem[]>([]);
   const [newStationName, setNewStationName] = useState("");
-  const [newStationType, setNewStationType] = useState("Apple");
-  const [phoneBrands, setPhoneBrands] = useState<string[]>([]);
+  const [newStationType, setNewStationType] = useState("");
+  const [deviceBrands, setDeviceBrands] = useState<string[]>([]);
   const [newBrand, setNewBrand] = useState("");
   const [brandError, setBrandError] = useState("");
   const [savingBrand, setSavingBrand] = useState(false);
-  // Parts Catalog
-  const [menuItems, setMenuItems] = useState<MenuItem[]>([]);
-  const [menuName, setMenuName] = useState("");
-  const [menuCategory, setMenuCategory] = useState("Part");
-  const [menuPrice, setMenuPrice] = useState("");
-  const [menuStock, setMenuStock] = useState("");
-  const [stockEdit, setStockEdit] = useState<{ id: number; expectedStock: number; value: string } | null>(null);
-  const [savingStock, setSavingStock] = useState(false);
-  const [menuError, setMenuError] = useState("");
-
   // System
   const [confirmDelete, setConfirmDelete] = useState<{
-    type: "station" | "menu" | "brand";
+    type: "station" | "brand";
     id?: number;
     name: string;
   } | null>(null);
   const [techPassword, setTechPassword] = useState("");
-  const [resetMsg, setResetMsg] = useState("");
+  const [resetMsg, setResetMsg] = useState<{ success: boolean; text: string } | null>(null);
 
-  const fetchAll = async () => {
+  const fetchStations = async () => {
     try {
-      const [stRes, mnRes] = await Promise.all([
-        fetch("/api/stations"),
-        fetch("/api/menu"),
-      ]);
+      const stRes = await fetch("/api/stations");
       if (stRes.ok) setStations(await stRes.json());
-      if (mnRes.ok) setMenuItems(await mnRes.json());
     } catch {
       // ignore
     }
   };
 
   useEffect(() => {
-    fetchAll();
-    loadPhoneBrands().then((brands) => {
-      setPhoneBrands(brands);
-      setNewStationType((current) => brands.includes(current) ? current : brands[0] ?? "");
+    fetchStations();
+    loadDeviceBrands().then((brands) => {
+      setDeviceBrands(brands);
+      setNewStationType((current) => brands.includes(current) ? current : "");
     }).catch(() => {
-      setBrandError(isAr ? "تعذر تحميل مورّدي الهواتف." : "Could not load phone vendors.");
+      setBrandError(isAr ? "تعذر تحميل العلامات التجارية." : "Could not load brands.");
     });
   }, [isAr]);
 
@@ -89,16 +72,16 @@ export default function AdminPage() {
     setSavingBrand(true);
     setBrandError("");
     try {
-      const savedName = await addPhoneBrand(name);
+      const savedName = await addDeviceBrand(name);
       if (!savedName) {
-        setBrandError(isAr ? "هذا المورّد موجود بالفعل." : "This vendor already exists.");
+        setBrandError(isAr ? "هذه العلامة التجارية موجودة بالفعل." : "This brand already exists.");
         return;
       }
-      setPhoneBrands(await loadPhoneBrands());
+      setDeviceBrands(await loadDeviceBrands());
       setNewStationType(savedName);
       setNewBrand("");
     } catch {
-      setBrandError(isAr ? "تعذر حفظ مورّد الهاتف." : "Could not save the phone vendor.");
+      setBrandError(isAr ? "تعذر حفظ العلامة التجارية." : "Could not save the brand.");
     } finally {
       setSavingBrand(false);
     }
@@ -108,15 +91,12 @@ export default function AdminPage() {
     setSavingBrand(true);
     setBrandError("");
     try {
-      if (!(await removePhoneBrand(name))) {
-        setBrandError(isAr ? "يجب الإبقاء على مورّد واحد على الأقل." : "Keep at least one phone vendor.");
-        return;
-      }
-      const remaining = phoneBrands.filter((brand) => brand !== name);
-      setPhoneBrands(remaining);
-      setNewStationType((current) => remaining.includes(current) ? current : remaining[0] ?? "");
+      await removeDeviceBrand(name);
+      const remaining = deviceBrands.filter((brand) => brand !== name);
+      setDeviceBrands(remaining);
+      setNewStationType((current) => remaining.includes(current) ? current : "");
     } catch {
-      setBrandError(isAr ? "تعذر إزالة مورّد الهاتف." : "Could not remove the phone vendor.");
+      setBrandError(isAr ? "تعذر إزالة العلامة التجارية." : "Could not remove the brand.");
     } finally {
       setSavingBrand(false);
     }
@@ -124,7 +104,7 @@ export default function AdminPage() {
 
   const handleAddStation = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newStationName.trim() || !phoneBrands.includes(newStationType)) return;
+    if (!newStationName.trim() || (newStationType && !deviceBrands.includes(newStationType))) return;
     const res = await fetch("/api/stations", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -132,74 +112,18 @@ export default function AdminPage() {
     });
     if (res.ok) {
       setNewStationName("");
-      fetchAll();
+      fetchStations();
     }
   };
 
   const handleDeleteStation = async (id: number) => {
     const res = await fetch(`/api/stations/${id}`, { method: "DELETE" });
-    if (res.ok) fetchAll();
-  };
-
-  const handleAddMenu = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!menuName.trim() || !menuPrice || !menuStock) return;
-    setMenuError("");
-    const res = await fetch("/api/menu", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        name: menuName.trim(),
-        category: menuCategory,
-        price: Number(menuPrice),
-        stock: Number(menuStock),
-      }),
-    });
-    if (res.ok) {
-      setMenuName("");
-      setMenuPrice("");
-      setMenuStock("");
-      fetchAll();
-    } else {
-      setMenuError((await res.json()).error || "Could not add this part.");
-    }
-  };
-
-  const handleSaveStock = async (event: React.FormEvent) => {
-    event.preventDefault();
-    if (!stockEdit || !stockEdit.value || savingStock) return;
-    setSavingStock(true);
-    setMenuError("");
-    try {
-      const res = await fetch(`/api/menu/${stockEdit.id}/stock`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ stock: Number(stockEdit.value), expectedStock: stockEdit.expectedStock }),
-      });
-      if (res.ok || res.status === 409) setStockEdit(null);
-      if (!res.ok) setMenuError((await res.json()).error || "Could not save stock.");
-      await fetchAll();
-    } catch {
-      setMenuError("Could not save stock.");
-    } finally {
-      setSavingStock(false);
-    }
-  };
-
-  const handleDeleteMenu = async (id: number) => {
-    const res = await fetch(`/api/menu/${id}`, { method: "DELETE" });
-    if (res.ok) {
-      setMenuError("");
-      setStockEdit((edit) => edit?.id === id ? null : edit);
-      fetchAll();
-    } else {
-      setMenuError("Could not remove this part.");
-    }
+    if (res.ok) fetchStations();
   };
 
   const handleResetDatabase = async () => {
     if (!techPassword.trim()) return;
-    setResetMsg("");
+    setResetMsg(null);
     const res = await fetch("/api/admin/reset-database", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -208,21 +132,22 @@ export default function AdminPage() {
     const data = await res.json();
     if (res.ok) {
       setTechPassword("");
-      setResetMsg(isAr ? "تمت إعادة تعيين قاعدة البيانات" : "Database reset complete");
-      fetchAll();
+      setResetMsg({ success: true, text: isAr ? "تمت إعادة تعيين قاعدة البيانات" : "Database reset complete" });
+      fetchStations();
     } else {
-      setResetMsg(data.error || "Reset failed");
+      setResetMsg({ success: false, text: data.error || "Reset failed" });
     }
   };
 
+  if (tab === "menu") return <Navigate to="/Parts" replace />;
+
   const tabs = [
-    { id: "stations" as const, label: isAr ? "موديلات الهواتف" : "Phone Models", Icon: Smartphone },
-    { id: "menu" as const, label: isAr ? "دليل قطع الغيار" : "Parts Catalog", Icon: Package },
-    { id: "system" as const, label: isAr ? "النظام" : "System", Icon: Settings },
+    { id: "stations" as const, label: isAr ? "الموديلات" : "Models", Icon: Wrench },
+    { id: "system" as const, label: isAr ? "النظام والترخيص" : "System & License", Icon: Settings },
   ];
 
   return (
-    <div className="w-full space-y-6">
+    <div className="admin-panel w-full space-y-6">
       {/* Header + Segmented Tabs */}
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-[var(--shell-border)] pb-5">
         <div>
@@ -231,12 +156,12 @@ export default function AdminPage() {
           </h1>
           <p className="text-sm text-[var(--shell-text-muted)] mt-1">
             {isAr
-              ? "إدارة الأجهزة، التسعير، دليل قطع الغيار، وإعدادات النظام"
-              : "Manage phone models, parts, and system preferences"}
+              ? "إدارة الموديلات وإعدادات النظام"
+              : "Manage model suggestions and system preferences"}
           </p>
         </div>
 
-        {/* 3-Tab Segmented Navigation */}
+        {/* Segmented Navigation */}
         <div className="inline-flex flex-wrap gap-1 rounded-2xl border border-[var(--shell-border)] bg-[var(--shell-elevated)] p-1 self-start sm:self-auto">
           {tabs.map(({ id, label, Icon }) => {
             const active = activeTab === id;
@@ -259,18 +184,18 @@ export default function AdminPage() {
         </div>
       </div>
 
-      {/* Tab 1: Phone Models */}
+      {/* Tab 1: Models */}
       {activeTab === "stations" && (
         <div className="grid grid-cols-1 xl:grid-cols-2 gap-6 items-start">
           <section className="rounded-2xl border border-[var(--shell-border)] bg-[var(--shell-elevated)] p-5 sm:p-6 space-y-4">
-            <h2 className="text-base font-semibold">{isAr ? "مورّدو الهواتف" : "Phone Vendors"}</h2>
+            <h2 className="text-base font-semibold">{isAr ? "العلامات التجارية" : "Brands"}</h2>
             <form onSubmit={handleAddBrand} className="space-y-2">
-              <label htmlFor="new-phone-vendor" className="block text-xs font-semibold">
-                {isAr ? "اسم المورّد أو العلامة التجارية" : "Vendor or brand name"}
+              <label htmlFor="new-brand" className="block text-xs font-semibold">
+                {isAr ? "اسم العلامة التجارية" : "Brand name"}
               </label>
               <div className="flex flex-col gap-2 sm:flex-row">
                 <input
-                  id="new-phone-vendor"
+                  id="new-brand"
                   value={newBrand}
                   onChange={(event) => setNewBrand(event.target.value)}
                   required
@@ -283,13 +208,13 @@ export default function AdminPage() {
                   className="h-10 px-4 inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-sm font-semibold text-white disabled:opacity-50"
                 >
                   <Plus className="h-4 w-4" />
-                  {isAr ? "إضافة مورّد" : "Add Vendor"}
+                  {isAr ? "إضافة علامة تجارية" : "Add Brand"}
                 </button>
               </div>
               {brandError && <p role="alert" className="text-xs text-red-400">{brandError}</p>}
             </form>
             <ul className="flex max-h-32 flex-wrap gap-2 overflow-y-auto shell-scroll">
-              {phoneBrands.map((name) => (
+              {deviceBrands.map((name) => (
                 <li key={name} className="flex min-w-0 items-center gap-2 rounded-lg border border-[var(--shell-border)] px-2.5 py-1 text-xs">
                   <span className="break-all">{name}</span>
                   <button
@@ -306,19 +231,19 @@ export default function AdminPage() {
             </ul>
           </section>
 
-          {/* Phone Models Card */}
+          {/* Models Card */}
           <div className="rounded-2xl border border-[var(--shell-border)] bg-[var(--shell-elevated)] p-5 sm:p-6 space-y-5">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2.5">
                 <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-500/15 text-indigo-400 light:text-indigo-600">
-                  <Smartphone className="h-4 w-4" />
+                  <Wrench className="h-4 w-4" />
                 </div>
                 <div>
                   <h2 className="text-base font-semibold text-[var(--shell-text)]">
-                    {isAr ? "موديلات الهواتف" : "Phone Models"}
+                    {isAr ? "الموديلات" : "Models"}
                   </h2>
                   <p className="text-xs text-[var(--shell-text-muted)]">
-                    {isAr ? "إدارة اقتراحات موديلات الهواتف عند الاستلام" : "Manage phone model suggestions for intake"}
+                    {isAr ? "إدارة اقتراحات الموديلات وأسماء العناصر عند الاستلام" : "Manage model and item name suggestions for intake"}
                   </p>
                 </div>
               </div>
@@ -332,16 +257,17 @@ export default function AdminPage() {
                 type="text"
                 value={newStationName}
                 onChange={(e) => setNewStationName(e.target.value)}
-                placeholder={isAr ? "موديل الهاتف (مثال: iPhone 16)" : "Phone model (e.g. iPhone 16)"}
+                placeholder={isAr ? "الموديل أو اسم العنصر" : "Model or item name"}
                 className="flex-1 h-10 rounded-xl border border-[var(--shell-border)] bg-[var(--shell-workspace)] px-3 text-sm text-[var(--shell-text)] focus:outline-none focus:border-indigo-500"
               />
               <select
-                aria-label={isAr ? "العلامة التجارية" : "Phone Brand"}
+                aria-label={isAr ? "العلامة التجارية" : "Brand"}
                 value={newStationType}
                 onChange={(e) => setNewStationType(e.target.value)}
                 className="sm:w-36 h-10 rounded-xl border border-[var(--shell-border)] bg-[var(--shell-workspace)] px-3 text-sm text-[var(--shell-text)] focus:outline-none focus:border-indigo-500"
               >
-                {phoneBrands.map((type) => (
+                <option value="">{isAr ? "بدون علامة تجارية" : "No brand"}</option>
+                {deviceBrands.map((type) => (
                   <option key={type} value={type}>
                     {type}
                   </option>
@@ -358,7 +284,7 @@ export default function AdminPage() {
 
             {stations.length === 0 ? (
               <div className="rounded-xl border border-dashed border-[var(--shell-border)] py-8 text-center text-xs text-[var(--shell-text-muted)]">
-                {isAr ? "لا توجد أجهزة مضافة بعد" : "No phone models added yet"}
+                {isAr ? "لا توجد أجهزة مضافة بعد" : "No models added yet"}
               </div>
             ) : (
               <div className="divide-y divide-[var(--shell-border-subtle)] max-h-[380px] overflow-y-auto shell-scroll pe-1">
@@ -371,9 +297,11 @@ export default function AdminPage() {
                       <span className="font-semibold text-[var(--shell-text)] truncate">
                         {st.name}
                       </span>
-                      <span className="shrink-0 rounded-md bg-[var(--shell-workspace)] border border-[var(--shell-border)] px-2 py-0.5 text-[11px] font-medium text-[var(--shell-text-secondary)]">
-                        {st.stationType}
-                      </span>
+                      {st.stationType && (
+                        <span className="shrink-0 rounded-md bg-[var(--shell-workspace)] border border-[var(--shell-border)] px-2 py-0.5 text-[11px] font-medium text-[var(--shell-text-secondary)]">
+                          {st.stationType}
+                        </span>
+                      )}
                     </div>
                     <button
                       type="button"
@@ -392,205 +320,34 @@ export default function AdminPage() {
         </div>
       )}
 
-      {/* Tab 2: Parts Catalog */}
-      {activeTab === "menu" && (
-        <div className="rounded-2xl border border-[var(--shell-border)] bg-[var(--shell-elevated)] p-5 sm:p-6 space-y-5">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2.5">
-              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-500/15 text-indigo-400 light:text-indigo-600">
-                <Package className="h-4 w-4" />
-              </div>
-              <div>
-                <h2 className="text-base font-semibold text-[var(--shell-text)]">
-                  {isAr ? "إدارة قطع الغيار" : "Parts Catalog"}
-                </h2>
-                <p className="text-xs text-[var(--shell-text-muted)]">
-                  {isAr ? "إضافة أو حذف الأصناف المتاحة للطلبات" : "Manage parts available for repair tickets"}
-                </p>
-              </div>
-            </div>
-            <span className="rounded-full bg-indigo-500/15 border border-indigo-500/25 px-2.5 py-0.5 text-xs font-semibold text-indigo-400 light:text-indigo-700 tabular-nums">
-              {menuItems.length}
-            </span>
-          </div>
-
-          <form onSubmit={handleAddMenu} className="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
-            <input
-              type="text"
-              value={menuName}
-              onChange={(e) => setMenuName(e.target.value)}
-              placeholder={isAr ? "اسم الصنف" : "Item name"}
-              className="sm:col-span-4 h-10 rounded-xl border border-[var(--shell-border)] bg-[var(--shell-workspace)] px-3 text-sm text-[var(--shell-text)] focus:outline-none focus:border-indigo-500"
-            />
-            <select
-              value={menuCategory}
-              onChange={(e) => setMenuCategory(e.target.value)}
-              className="sm:col-span-2 h-10 rounded-xl border border-[var(--shell-border)] bg-[var(--shell-workspace)] px-3 text-sm text-[var(--shell-text)] focus:outline-none focus:border-indigo-500"
-            >
-              <option value="Part">Part</option>
-              <option value="Accessory">Accessory</option>
-              <option value="Other">Other</option>
-            </select>
-            <input
-              type="number"
-              min="0"
-              step="any"
-              value={menuPrice}
-              onChange={(e) => setMenuPrice(e.target.value)}
-              placeholder={isAr ? "السعر (جنيه)" : "Price (EGP)"}
-              className="sm:col-span-2 h-10 rounded-xl border border-[var(--shell-border)] bg-[var(--shell-workspace)] px-3 text-sm text-[var(--shell-text)] focus:outline-none focus:border-indigo-500"
-            />
-            <input
-              type="number"
-              min="0"
-              step="1"
-              required
-              aria-label={isAr ? "المخزون الأولي" : "Starting stock"}
-              placeholder={isAr ? "المخزون" : "Stock"}
-              value={menuStock}
-              onChange={(event) => setMenuStock(event.target.value)}
-              className="sm:col-span-2 h-10 min-w-0 rounded-xl border border-[var(--shell-border)] bg-[var(--shell-workspace)] px-3 text-sm"
-            />
-            <button
-              type="submit"
-              className="sm:col-span-2 h-10 px-4 inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-sm font-semibold text-white transition-colors shrink-0"
-            >
-              <Plus className="h-4 w-4" />
-              <span>{isAr ? "إضافة صنف" : "Add Item"}</span>
-            </button>
-          </form>
-
-          {menuError && <p role="alert" className="text-sm text-red-400 light:text-red-700">{menuError}</p>}
-          {stockEdit && (
-            <form onSubmit={handleSaveStock} className="flex flex-wrap items-center gap-2 rounded-xl border border-[var(--shell-border)] p-3 text-sm">
-              <label htmlFor="update-part-stock">
-                {isAr ? "المخزون الحالي" : "Stock on hand"} · {menuItems.find((item) => item.id === stockEdit.id)?.name}
-              </label>
-              <input
-                key={stockEdit.id}
-                id="update-part-stock"
-                type="number"
-                min="0"
-                step="1"
-                autoFocus
-                required
-                value={stockEdit.value}
-                onChange={(event) => setStockEdit({ ...stockEdit, value: event.target.value })}
-                className="w-24 rounded-lg border border-[var(--shell-border)] bg-[var(--shell-workspace)] px-2 py-1"
-              />
-              <button type="submit" disabled={savingStock} className="rounded-lg bg-indigo-600 px-3 py-1 text-white">
-                {isAr ? "حفظ" : "Save"}
-              </button>
-              <button type="button" disabled={savingStock} onClick={() => setStockEdit(null)} className="rounded-lg px-2 py-1">
-                {isAr ? "إلغاء" : "Cancel"}
-              </button>
-            </form>
-          )}
-          <DataGrid<MenuItem>
-            data={menuItems}
-            rowKey={(item) => item.id}
-            searchable
-            searchPlaceholder={isAr ? "البحث في قطع الغيار…" : "Search parts…"}
-            emptyMessage={menuItems.length ? undefined : (isAr ? "لا توجد أصناف في القائمة بعد" : "No parts added yet")}
-            cardsOnSmallScreens
-            columns={[
-              {
-                key: "name",
-                header: isAr ? "الصنف" : "Part",
-                minWidth: 140,
-                flex: 2,
-                sortable: true,
-                accessor: (item) => item.name,
-                render: (item) => <span className="font-semibold">{item.name}</span>,
-              },
-              {
-                key: "category",
-                header: isAr ? "الفئة" : "Category",
-                minWidth: 100,
-                sortable: true,
-                accessor: (item) => item.category,
-                render: (item) => item.category,
-              },
-              {
-                key: "price",
-                header: isAr ? "السعر" : "Price",
-                minWidth: 100,
-                sortable: true,
-                accessor: (item) => item.price,
-                render: (item) => `${formatWholeNumber(item.price)} EGP`,
-              },
-              {
-                key: "stock",
-                header: isAr ? "المخزون" : "Stock",
-                minWidth: 125,
-                sortable: true,
-                accessor: (item) => item.stock,
-                render: (item) => (
-                  <button
-                    type="button"
-                    disabled={savingStock}
-                    onClick={() => {
-                      setMenuError("");
-                      setStockEdit({ id: item.id, expectedStock: item.stock, value: String(item.stock) });
-                    }}
-                    aria-label={isAr ? `تعديل مخزون ${item.name}` : `Edit stock for ${item.name}`}
-                    className="rounded-lg border border-[var(--shell-border)] px-2 py-1 text-xs font-semibold"
-                  >
-                    {item.stock === 0
-                      ? (isAr ? "نفد المخزون" : "Out of stock")
-                      : (isAr ? `${item.stock} متاح` : `${item.stock} in stock`)}
-                  </button>
-                ),
-              },
-              {
-                key: "actions",
-                header: isAr ? "إجراءات" : "Actions",
-                width: "88px",
-                align: "center",
-                hideable: false,
-                render: (item) => (
-                  <button
-                    type="button"
-                    onClick={() => setConfirmDelete({ type: "menu", id: item.id, name: item.name })}
-                    className="p-1.5 rounded-lg text-red-400 hover:bg-red-500/15 transition-colors"
-                    aria-label={isAr ? `حذف ${item.name}` : `Remove ${item.name}`}
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </button>
-                ),
-              },
-            ]}
-          />
-        </div>
-      )}
-
-      {/* Tab 3: System */}
+      {/* Tab 2: System & License */}
       {activeTab === "system" && (
-        <div className="space-y-6">
+        <div className="admin-system grid items-start gap-4 sm:gap-5">
+          <AppNameSettings />
           <section className="rounded-2xl border border-[var(--shell-border)] bg-[var(--shell-elevated)] p-3">
-            <SubscriptionSummary />
+            <SubscriptionSummary showDates />
           </section>
 
-          {/* Danger Zone Card */}
-          <div className="rounded-2xl border border-red-500/30 light:border-red-300 bg-red-950/20 light:bg-red-50 p-5 sm:p-6 space-y-4">
+          {/* Reset database Card */}
+          <div className="min-w-0 rounded-2xl border border-red-500/30 light:border-red-300 bg-red-950/20 light:bg-red-50 p-5 sm:p-6 space-y-4">
             <div>
               <h2 className="text-base font-semibold text-red-400 light:text-red-700 flex items-center gap-2">
                 <AlertTriangle className="h-4 w-4" />
-                <span>{isAr ? "منطقة الخطر" : "Danger Zone"}</span>
+                <span>{isAr ? "إعادة تعيين قاعدة البيانات" : "Reset database"}</span>
               </h2>
               <p className="text-xs text-[var(--shell-text-secondary)] mt-1">
                 {isAr
-                  ? "إعادة تعيين قاعدة البيانات ستحذف جميع الجلسات والسجلات."
-                  : "Resetting the database wipes all repair tickets, parts line items, and logs."}
+                  ? "ستُحذف تذاكر الإصلاح والقطع المسجلة عليها والسجلات وحسابات غير المسؤولين."
+                  : "Resetting deletes repair tickets, parts line items, logs, and non-admin accounts."}
               </p>
             </div>
-            <div className="flex flex-col sm:flex-row gap-2.5 max-w-lg">
+            <div className="flex flex-wrap gap-2.5">
               <input
                 type="password"
                 value={techPassword}
                 onChange={(e) => setTechPassword(e.target.value)}
-                placeholder={isAr ? "كلمة مرور الإدارة" : "Tech Password"}
-                className="flex-1 h-10 rounded-xl border border-red-500/30 light:border-red-300 bg-[var(--shell-workspace)] light:bg-white light:text-slate-900 px-3 text-sm"
+                placeholder={isAr ? "كلمة مرور الدعم الفني" : "Tech Password"}
+                className="min-w-0 basis-40 grow h-10 rounded-xl border border-red-500/30 light:border-red-300 bg-[var(--shell-workspace)] light:bg-white light:text-slate-900 px-3 text-sm"
               />
               <button
                 type="button"
@@ -600,7 +357,11 @@ export default function AdminPage() {
                 {isAr ? "إعادة تعيين" : "Reset Database"}
               </button>
             </div>
-            {resetMsg && <div className="text-xs text-amber-400 light:text-amber-700 font-medium">{resetMsg}</div>}
+            {resetMsg && (
+              <div role="status" className={`text-xs font-medium ${resetMsg.success ? "status-success" : "text-red-400 light:text-red-700"}`}>
+                {resetMsg.text}
+              </div>
+            )}
           </div>
         </div>
       )}
@@ -626,8 +387,8 @@ export default function AdminPage() {
                   <p className="text-xs text-[var(--shell-text-muted)]">
                     {confirmDelete.type === "brand"
                       ? isAr
-                        ? `إزالة "${confirmDelete.name}" من قوائم الاختيار؟ تبقى الإصلاحات والموديلات المسجلة محفوظة.`
-                        : `Remove "${confirmDelete.name}" from the dropdowns? Existing repairs and saved models will be kept.`
+                        ? `إزالة "${confirmDelete.name}" من اقتراحات العلامات التجارية؟ تبقى الإصلاحات والموديلات المسجلة محفوظة.`
+                        : `Remove "${confirmDelete.name}" from brand suggestions? Existing repairs and saved models will be kept.`
                       : isAr
                       ? `هل أنت متأكد من حذف "${confirmDelete.name}"؟`
                       : `Are you sure you want to delete "${confirmDelete.name}"?`}
@@ -651,8 +412,6 @@ export default function AdminPage() {
                       await handleRemoveBrand(target.name);
                     } else if (target.type === "station" && target.id != null) {
                       await handleDeleteStation(target.id);
-                    } else if (target.type === "menu" && target.id != null) {
-                      await handleDeleteMenu(target.id);
                     }
                   }}
                   className="h-9 px-4 rounded-xl bg-red-600 hover:bg-red-700 text-sm font-semibold text-white transition-colors"
