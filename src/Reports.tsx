@@ -417,7 +417,6 @@ export default function Reports() {
 
       <DataEntryDialog
         open={dataEntryOpen}
-        records={records}
         onOpenChange={setDataEntryOpen}
         onSuccess={refreshData}
       />
@@ -478,7 +477,6 @@ export function includesAllFields(item: RecordItem, q: string, isAr = false) {
   const blob = [
     ...FIELD_ORDER.map((k) => normalize(item[k])),
     item.customerName,
-    item.repairCategory,
     getShiftStaff(item),
     getCustomerPhone(item),
     getEgyptianMobile(getCustomerPhone(item)),
@@ -631,13 +629,6 @@ export function PrintTable({
             {[r.stationType, r.stationName].filter(Boolean).join(" ") || "—"}
           </span>
         ),
-      },
-      {
-        key: "repairCategory",
-        header: t("repairCategory"),
-        minWidth: 140,
-        accessor: (r) => r.repairCategory || "",
-        render: (r) => r.repairCategory || "—",
       },
       {
         key: "shiftStaff",

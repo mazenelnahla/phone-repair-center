@@ -1,3 +1,6 @@
+import { NetworkAddress } from "./NetworkAddress";
+import { SubscriptionSummary } from "./SubscriptionSummary";
+import { useSubscription } from "../LicenseGuard";
 import { AppLogo } from "../../config/appConfig";
 import React, { useEffect, useRef, useState } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
@@ -166,7 +169,7 @@ export function HeaderNavbar({
             </button>
 
             {profileMenuOpen && (
-              <div className="app-shell-popover absolute end-0 mt-2 w-52 rounded-2xl p-2 z-50 space-y-1">
+              <div className="app-shell-popover absolute end-0 mt-2 w-72 max-w-[calc(100vw-1.5rem)] max-h-[calc(100dvh-5rem-env(safe-area-inset-top))] overflow-y-auto shell-scroll rounded-2xl p-2 z-50 space-y-1">
                 <div className="px-2.5 py-2 border-b app-shell-divider">
                   <div className="text-xs font-semibold truncate">{username}</div>
                   <div className="text-[11px] text-[var(--shell-text-muted)]">
@@ -208,7 +211,7 @@ export function HeaderNavbar({
 
                 <div className="px-2.5 py-2 space-y-1.5">
                   <div className="text-[11px] font-medium text-[var(--shell-text-muted)]">
-                    {isAr ? "المظهر" : "Theme"}
+                    {isAr ? "المظهر" : "Appearance"}
                   </div>
                   <div className="grid grid-cols-3 gap-1 rounded-xl bg-black/20 light:bg-slate-200/70 p-1">
                     {(
@@ -239,6 +242,11 @@ export function HeaderNavbar({
                   </div>
                 </div>
 
+                <div className="border-y app-shell-divider py-1">
+                  <NetworkAddress />
+                  <SubscriptionSummary showDates onOpen={() => setProfileMenuOpen(false)} />
+                </div>
+
                 <button
                   type="button"
                   onClick={() => {
@@ -257,7 +265,32 @@ export function HeaderNavbar({
           </div>
         </div>
       </div>
+      <ExpiryReminder />
     </header>
+  );
+}
+
+function ExpiryReminder() {
+  const subscription = useSubscription();
+  const { isRtl } = useLanguage();
+  const days = subscription?.status.daysRemaining;
+  if (!subscription || days == null || days > 3 || days <= 0) return null;
+
+  const message = isRtl
+    ? ["", "ينتهي الاشتراك خلال ٢٤ ساعة", "ينتهي الاشتراك خلال يومين", "ينتهي الاشتراك خلال ٣ أيام"][days]
+    : days === 1 ? "Subscription expires within 24 hours" : `Subscription expires within ${days} days`;
+
+  return (
+    <div role="status" className="flex flex-wrap items-center justify-center gap-x-3 bg-amber-100 px-3 py-1.5 text-xs font-medium text-amber-950">
+      <span>{message}</span>
+      {subscription.status.isHost !== false ? (
+        <button type="button" className="font-semibold underline underline-offset-2" onClick={subscription.openLicenseDialog}>
+          {isRtl ? "تجديد الاشتراك" : "Renew subscription"}
+        </button>
+      ) : (
+        <span>{isRtl ? "جدّد الاشتراك من الكمبيوتر المضيف" : "Renew on the host computer"}</span>
+      )}
+    </div>
   );
 }
 

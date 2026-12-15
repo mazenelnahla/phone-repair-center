@@ -5,7 +5,6 @@ export type SessionRecord = {
   startTime: string;
   customerName: string;
   customerPhone: string;
-  repairCategory?: string;
   stationType: string;
   stationName: string;
   gameType: string;

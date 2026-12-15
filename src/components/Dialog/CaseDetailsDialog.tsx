@@ -58,12 +58,6 @@ export default function CaseDetailsDialog({ session, onClose, onSavePayment }: C
       </DialogHeader>
 
       <dl className="grid grid-cols-2 gap-4 text-sm">
-        {session.repairCategory && (
-          <div className="col-span-full">
-            <dt className="font-semibold text-[var(--shell-text-secondary)]">{t("repairCategory")}</dt>
-            <dd className="mt-1 break-words">{session.repairCategory}</dd>
-          </div>
-        )}
         <div className="min-w-0">
           <dt className="font-semibold text-[var(--shell-text-secondary)]">{t("colCustomerName")}</dt>
           <dd className="mt-1 break-words">{session.customerName || "—"}</dd>

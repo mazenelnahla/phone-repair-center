@@ -55,7 +55,7 @@ export const translations = {
     footerCopyright: "",
 
     // Search & Filter
-    searchPlaceholder: "Search customer, item, category, or staff…",
+    searchPlaceholder: "Search customer, item, or staff…",
     searchAnyField: "Search in all fields",
     advancedSearch: "Advanced Search (Dates)",
     dateInFrom: "From Start Time",
@@ -79,9 +79,6 @@ export const translations = {
     colCustomerPhone: "Customer Phone",
     colDeviceType: "Brand",
     optionalBrand: "Brand (optional)",
-    repairCategory: "Repair Category",
-    repairCategoryPlaceholder: "e.g. Laptop or Appliance",
-    uncategorizedRepair: "Uncategorized",
     colVendor: "Model or Item Name",
     colIssue: "Reported Issue",
     colCost: "Total Price",
@@ -107,7 +104,6 @@ export const translations = {
     todaysRevenue: "Today's Revenue",
     activeSessionsCard: "Open Repairs",
     completedTodayCard: "Picked Up Today",
-    currentCapacityCard: "Categories in Repair",
     live: "Live",
     inProgress: "In Repair",
     checkedOut: "Picked Up",
@@ -141,7 +137,6 @@ export const translations = {
     updatingTicket: "Updating ticket…",
     ticketArchiveError: "Could not move the ticket. Try again.",
     activeBadgeText: "Active",
-    allStationsTab: "All Categories",
     activeSessionBadge: "In Repair",
     warning5MinsBadge: " 5 MINS REMAINING!",
     overtimeBadge: " OVERTIME / DELAYED",
@@ -160,7 +155,7 @@ export const translations = {
     partAssignedToRepair: "Part assigned to ticket",
     loadingStockParts: "Loading parts…",
     noCatalogParts: "No parts have been added to the catalog.",
-    noActiveStations: "No open repairs in this category.",
+    noActiveStations: "No open repairs.",
     startNewSessionPrompt: "Create a repair ticket when a device comes in.",
 
     // Search Page Header
@@ -195,7 +190,6 @@ export const translations = {
 
     // Dialogs
     deviceCheckIn: "New Repair Ticket",
-    deviceCheckInDesc: "Record customer details, the item and its category, the issue, and any payment received.",
     checkOutDetails: "Repair Receipt & Pickup",
     checkOutDetailsDesc: "Review the labor charge and parts before pickup.",
     editRecord: "Edit Repair Ticket",
@@ -322,7 +316,7 @@ export const translations = {
     footerCopyright: "",
 
     // Search & Filter
-    searchPlaceholder: "ابحث عن عميل أو عنصر أو فئة أو موظف…",
+    searchPlaceholder: "ابحث عن عميل أو عنصر أو موظف…",
     searchAnyField: "البحث في جميع البيانات",
     advancedSearch: "البحث المتقدم والتواريخ",
     dateInFrom: "من تاريخ البدء",
@@ -346,9 +340,6 @@ export const translations = {
     colCustomerPhone: "رقم الهاتف",
     colDeviceType: "العلامة التجارية",
     optionalBrand: "العلامة التجارية (اختياري)",
-    repairCategory: "فئة الإصلاح",
-    repairCategoryPlaceholder: "مثل حاسوب محمول أو جهاز منزلي",
-    uncategorizedRepair: "بدون فئة",
     colVendor: "الموديل أو اسم العنصر",
     colIssue: "العطل المبلّغ عنه",
     colCost: "المبلغ الإجمالي",
@@ -374,7 +365,6 @@ export const translations = {
     todaysRevenue: "أرباح اليوم",
     activeSessionsCard: "الإصلاحات المفتوحة",
     completedTodayCard: "الأجهزة المسلّمة اليوم",
-    currentCapacityCard: "فئات الإصلاح المفتوحة",
     live: "مباشر",
     inProgress: "قيد الإصلاح",
     checkedOut: "تم التسليم",
@@ -408,7 +398,6 @@ export const translations = {
     updatingTicket: "جارٍ تحديث الطلب…",
     ticketArchiveError: "تعذّر نقل الطلب. حاول مرة أخرى.",
     activeBadgeText: "نشط",
-    allStationsTab: "جميع الفئات",
     activeSessionBadge: "قيد الإصلاح",
     warning5MinsBadge: " متبقي ٥ دقائق فقط!",
     overtimeBadge: " تجاوز الوقت المحدد",
@@ -427,7 +416,7 @@ export const translations = {
     partAssignedToRepair: "تمت إضافة القطعة إلى الطلب",
     loadingStockParts: "جارٍ تحميل قطع الغيار…",
     noCatalogParts: "لم تُضَف أي قطع غيار إلى الكتالوج.",
-    noActiveStations: "لا توجد إصلاحات مفتوحة في هذه الفئة.",
+    noActiveStations: "لا توجد إصلاحات مفتوحة.",
     startNewSessionPrompt: "سجّل طلب إصلاح عند استلام جهاز.",
 
     // Search Page Header
@@ -462,7 +451,6 @@ export const translations = {
 
     // Dialogs
     deviceCheckIn: "طلب إصلاح جديد",
-    deviceCheckInDesc: "سجّل بيانات العميل والعنصر وفئته والعطل وأي مبلغ مستلم.",
     checkOutDetails: "فاتورة الإصلاح والتسليم",
     checkOutDetailsDesc: "راجع أجرة الإصلاح وقطع الغيار قبل التسليم.",
     editRecord: "تعديل طلب الإصلاح",

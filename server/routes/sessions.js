@@ -6,14 +6,8 @@ const router = express.Router();
 
 const paymentError = "Enter a valid amount paid.";
 const phoneError = "Customer phone number must be 11 digits starting with 01.";
-const categoryError = "Repair category must be text up to 80 characters.";
-
-function isValidRepairCategory(category) {
-  return typeof category === "string" && category.trim().length <= 80;
-}
-
 function isValidCustomerPhone(phone) {
-  return phone === "" || (typeof phone === "string" && phone.length === 11 && /^01[0-9]{9}$/.test(phone));
+  return typeof phone === "string" && /^01[0-9]{9}$/.test(phone);
 }
 
 function isValidPayment(paidPiastres) {
@@ -44,8 +38,6 @@ const createSessionHandler = (req, res) => {
     const customerName = req.body.customerName || req.body.CustomerName || "";
     const customerPhone = req.body.customerPhone ?? req.body.CustomerPhoneNumber ?? "";
     if (!isValidCustomerPhone(customerPhone)) return res.status(400).json({ error: phoneError });
-    const { repairCategory = "" } = req.body;
-    if (!isValidRepairCategory(repairCategory)) return res.status(400).json({ error: categoryError });
     const requestedBrand = req.body.stationType || req.body.Device_Type || "";
     const requestedModel = req.body.stationName || req.body.VendorName || "";
     const gameType = req.body.gameType || req.body.ModelName || "";
@@ -77,14 +69,13 @@ const createSessionHandler = (req, res) => {
       }
 
       const info = db.prepare(`
-        INSERT INTO sessions (startTime, customerName, customerPhone, repairCategory, stationType,
+        INSERT INTO sessions (startTime, customerName, customerPhone, stationType,
           stationName, gameType, sessionNotes, hourlyRate, endTime, staffMember, notes, paidPiastres)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       `).run(
         startTime,
         customerName,
         customerPhone,
-        repairCategory.trim(),
         stationType,
         stationName,
         gameType,
@@ -215,10 +206,6 @@ const updateSessionHandler = (req, res) => {
       const customerPhone = body.customerPhone ?? body.CustomerPhoneNumber;
       if (!isValidCustomerPhone(customerPhone)) return res.status(400).json({ error: phoneError });
       updateData.customerPhone = customerPhone;
-    }
-    if (body.repairCategory !== undefined) {
-      if (!isValidRepairCategory(body.repairCategory)) return res.status(400).json({ error: categoryError });
-      updateData.repairCategory = body.repairCategory.trim();
     }
     if (body.stationType !== undefined || body.Device_Type !== undefined) updateData.stationType = body.stationType ?? body.Device_Type;
     if (body.stationName !== undefined || body.VendorName !== undefined) updateData.stationName = body.stationName || body.VendorName;

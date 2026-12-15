@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Wrench, Timer, CheckCircle2, Wallet, AlertTriangle, Package } from "lucide-react";
+import { Timer, CheckCircle2, Wallet, AlertTriangle, Package } from "lucide-react";
 import { Link } from "react-router-dom";
 import StationGrid from "./components/StationGrid";
 import DataEntryDialog from "./components/Dialog/DataEntryDialog";
@@ -85,12 +85,6 @@ export default function HomePage() {
   const metrics = [
     { label: t("activeSessionsCard"), value: activeRepairs.length, Icon: Timer, tone: "blue" },
     {
-      label: t("currentCapacityCard"),
-      value: new Set(activeRepairs.map((record) => record.repairCategory).filter(Boolean)).size,
-      Icon: Wrench,
-      tone: "violet",
-    },
-    {
       label: t("completedTodayCard"),
       value: completedToday.length,
       Icon: CheckCircle2,
@@ -172,7 +166,6 @@ export default function HomePage() {
 
       <DataEntryDialog
         open={dataEntryOpen}
-        records={items}
         onOpenChange={setDataEntryOpen}
         onSuccess={refreshRecords}
       />

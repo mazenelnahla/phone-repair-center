@@ -197,9 +197,6 @@ export default function DetailedSessionReceipt({
 
               <div className="rounded-xl border app-shell-divider p-3 text-sm print:text-black">
                 <strong>#{session.id} · {[session.stationType, session.stationName].filter(Boolean).join(" ")}</strong>
-                {session.repairCategory && (
-                  <p className="mt-2 break-words"><strong>{t("repairCategory")}</strong> · {session.repairCategory}</p>
-                )}
                 {(session.sessionNotes || session.issue) && (
                   <p className="mt-2 whitespace-pre-wrap break-words"><strong>{t("colIssue")}</strong> · {session.sessionNotes || session.issue}</p>
                 )}

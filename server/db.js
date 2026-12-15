@@ -56,7 +56,6 @@ export function initializeDatabase() {
       startTime TEXT NOT NULL,
       customerName TEXT NOT NULL,
       customerPhone TEXT NOT NULL,
-      repairCategory TEXT NOT NULL DEFAULT '',
       stationType TEXT NOT NULL,
       stationName TEXT NOT NULL,
       gameType TEXT NOT NULL,
@@ -141,8 +140,8 @@ export function initializeDatabase() {
     if (!columns.includes("paidPiastres")) {
       database.exec("ALTER TABLE sessions ADD COLUMN paidPiastres INTEGER CHECK (paidPiastres >= 0)");
     }
-    if (!columns.includes("repairCategory")) {
-      database.exec("ALTER TABLE sessions ADD COLUMN repairCategory TEXT NOT NULL DEFAULT ''");
+    if (columns.includes("repairCategory")) {
+      database.exec("ALTER TABLE sessions DROP COLUMN repairCategory");
     }
   }).immediate();
 

@@ -31,7 +31,6 @@ export default function StationGrid({ sessions, onRefresh, onSaveOut, onArchiveC
   const commentTicket = sessions.find((session) => session.id === commentTicketId);
   const [activeReceiptSession, setActiveReceiptSession] = useState<DataRecord | null>(null);
   const [snackSession, setSnackSession] = useState<DataRecord | null>(null);
-  const [categoryTab, setCategoryTab] = useState<string | null>(null);
   const [view, setView] = useState<"list" | "grid">(
     () => localStorage.getItem(TICKET_VIEW_KEY) === "grid" ? "grid" : "list"
   );
@@ -44,15 +43,8 @@ export default function StationGrid({ sessions, onRefresh, onSaveOut, onArchiveC
 
   const activeSessions = sessions.filter(isActiveRepair);
   const archivedSessions = sessions.filter((session) => session.archivedAt && isOpenRepair(session));
-  const categoryCounts = new Map<string, number>();
-  for (const session of activeSessions) {
-    const category = session.repairCategory ?? "";
-    categoryCounts.set(category, (categoryCounts.get(category) ?? 0) + 1);
-  }
-  const selectedCategory = categoryTab !== null && categoryCounts.has(categoryTab) ? categoryTab : null;
-  const visibleSessions = showArchived
-    ? archivedSessions
-    : activeSessions.filter((session) => selectedCategory === null || (session.repairCategory ?? "") === selectedCategory);
+
+  const visibleSessions = showArchived ? archivedSessions : activeSessions;
 
   function setTicketLayout(nextView: "list" | "grid") {
     setView(nextView);
@@ -61,7 +53,6 @@ export default function StationGrid({ sessions, onRefresh, onSaveOut, onArchiveC
 
   function changeView(archived: boolean) {
     setShowArchived(archived);
-    setCategoryTab(null);
     setArchiveError(false);
   }
 
@@ -146,38 +137,6 @@ export default function StationGrid({ sessions, onRefresh, onSaveOut, onArchiveC
         </p>
       )}
 
-      {!showArchived && categoryCounts.size > 1 && (
-        <div className="flex flex-wrap items-center gap-2 text-xs font-bold">
-          <button
-            type="button"
-            onClick={() => setCategoryTab(null)}
-            aria-pressed={selectedCategory === null}
-            className={`px-3 py-1.5 rounded-lg flex items-center gap-1.5 transition-all ${
-              selectedCategory === null
-                ? "bg-indigo-600 text-white shadow-sm"
-                : "text-slate-400 light:text-slate-600 hover:text-white light:hover:text-slate-900"
-            }`}
-          >
-            <span>{t("allStationsTab")} ({activeSessions.length})</span>
-          </button>
-          {[...categoryCounts].map(([category, count]) => (
-              <button
-                key={category}
-                type="button"
-                onClick={() => setCategoryTab(category)}
-                aria-pressed={selectedCategory === category}
-                className={`px-3 py-1.5 rounded-lg flex items-center gap-1.5 transition-all ${
-                  selectedCategory === category
-                    ? "bg-indigo-600 text-white shadow-sm"
-                    : "text-slate-400 light:text-slate-600 hover:text-white light:hover:text-slate-900"
-                }`}
-              >
-                <span>{category || t("uncategorizedRepair")} ({count})</span>
-              </button>
-          ))}
-        </div>
-      )}
-
       {visibleSessions.length === 0 ? (
         <div className="empty-station-card text-center py-10 rounded-2xl border border-white/10 dark:bg-slate-900/40 light:bg-white light:border-slate-300 light:shadow-md shadow-xs">
           <Wrench className="w-12 h-12 text-slate-500 light:text-slate-600 mx-auto mb-2 opacity-90" />
@@ -222,9 +181,6 @@ export default function StationGrid({ sessions, onRefresh, onSaveOut, onArchiveC
                         {[session.stationType, session.stationName].filter(Boolean).join(" ") || `#${session.id}`}
                       </button>
                     </h4>
-                    {session.repairCategory && (
-                      <p className="break-words text-xs text-slate-400 light:text-slate-500">{session.repairCategory}</p>
-                    )}
                     <span className={`mt-1 inline-block rounded-full border px-2 py-0.5 text-[10px] font-bold ${
                       showArchived
                         ? "border-amber-500/30 bg-amber-500/15 text-amber-300 light:text-amber-900"

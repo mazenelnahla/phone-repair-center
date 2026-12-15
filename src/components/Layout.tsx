@@ -128,7 +128,6 @@ function AppShellLayoutInner({ children }: LayoutProps) {
       <div className="flex-1 min-h-0 flex gap-[10px] px-0 lg:px-[10px] pb-0 lg:pb-[10px]">
         <AppSidebar
           open={sidebarOpen}
-          onExpand={() => setSidebarOpen(true)}
           onCloseMobile={() => setSidebarOpen(false)}
           isAdmin={isAdmin}
           activeSessionsCount={activeSessionsCount}

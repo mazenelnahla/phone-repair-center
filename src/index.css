@@ -1491,7 +1491,6 @@ html.light .staff-dashboard-metric[data-tone="emerald"] {
 
 
 .staff-dashboard-metric[data-tone="slate"],
-.staff-dashboard-metric[data-tone="violet"],
 .staff-dashboard-metric[data-tone="blue"] {
   --metric-accent: var(--shell-active-accent, #6366f1);
 }
@@ -1569,9 +1568,15 @@ html.light .staff-dashboard-metric[data-tone="emerald"] {
   }
 }
 
+@container (width < 660px) {
+  .staff-dashboard-metric:last-child {
+    grid-column: 1 / -1;
+  }
+}
+
 @container (min-width: 660px) {
   .staff-dashboard-metrics {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 

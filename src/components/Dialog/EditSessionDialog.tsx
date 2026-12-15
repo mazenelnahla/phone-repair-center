@@ -1,3 +1,4 @@
+import { customerPhoneProps } from "../../lib/customerPhone";
 import React, { useState } from "react";
 import Button from "../ui/Button";
 import Input from "../ui/Input";
@@ -34,7 +35,6 @@ export default function EditSessionDialog({
   const [customerPhoneNumber, setCustomerPhoneNumber] = useState(editing.customerPhone || editing.CustomerPhoneNumber || "");
   const [vendorName, setVendorName] = useState(editing.stationName || editing.VendorName || "");
   const [deviceType, setDeviceType] = useState(editing.stationType || editing.Device_Type || "");
-  const [repairCategory, setRepairCategory] = useState(editing.repairCategory ?? "");
   const [modelName, setModelName] = useState(editing.gameType || editing.ModelName || "");
   const [issue, setIssue] = useState(editing.sessionNotes || editing.issue || "");
   const [maintinancePrice, setMaintinancePrice] = useState(editing.hourlyRate || editing.MaintinancePrice || "");
@@ -50,7 +50,6 @@ export default function EditSessionDialog({
       startTime: dateIn,
       customerName: customerName,
       customerPhone: customerPhoneNumber,
-      repairCategory: repairCategory.trim(),
       stationType: deviceType,
       stationName: vendorName,
       gameType: modelName,
@@ -108,15 +107,7 @@ export default function EditSessionDialog({
             </Label>
             <Input
               id="edit_CustomerPhoneNumber"
-              type="tel"
-              inputMode="numeric"
-              autoComplete="tel-national"
-              dir="ltr"
-              maxLength={11}
-              pattern="01[0-9]{9}"
-              title={isRtl ? "أدخل 11 رقمًا تبدأ بـ 01" : "Enter 11 digits starting with 01"}
-              value={customerPhoneNumber}
-              onChange={(e) => setCustomerPhoneNumber(e.target.value)}
+              {...customerPhoneProps(isRtl, customerPhoneNumber, setCustomerPhoneNumber)}
               placeholder="e.g. 01000000000"
               className="h-10 text-xs bg-slate-900 border-white/10 text-white rounded-xl focus:border-slate-400"
             />
@@ -149,19 +140,6 @@ export default function EditSessionDialog({
             <datalist id="edit-brand-suggestions">
               {DEVICE_TYPES.map((brand) => <option key={brand} value={brand} />)}
             </datalist>
-          </div>
-
-          <div className="grid gap-1">
-            <Label htmlFor="edit_repairCategory" className="text-xs font-semibold text-slate-300">
-              {t("repairCategory")}
-            </Label>
-            <Input
-              id="edit_repairCategory"
-              maxLength={80}
-              value={repairCategory}
-              onChange={(e) => setRepairCategory(e.target.value)}
-              className="h-10 text-xs bg-slate-900 border-white/10 text-white rounded-xl focus:border-slate-400"
-            />
           </div>
 
           {editing.endTime && (
