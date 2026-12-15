@@ -55,6 +55,9 @@ export const translations = {
     footerCopyright: "",
 
     // Search & Filter
+    searchTickets: "Search active tickets",
+    closeTicketSearch: "Close search and clear filter",
+    noMatchingTickets: "No active tickets match your search.",
     searchPlaceholder: "Search customer, item, or staff…",
     searchAnyField: "Search in all fields",
     advancedSearch: "Advanced Search (Dates)",
@@ -316,6 +319,9 @@ export const translations = {
     footerCopyright: "",
 
     // Search & Filter
+    searchTickets: "بحث في الطلبات النشطة",
+    closeTicketSearch: "إغلاق البحث وإلغاء التصفية",
+    noMatchingTickets: "لا توجد طلبات نشطة تطابق بحثك.",
     searchPlaceholder: "ابحث عن عميل أو عنصر أو موظف…",
     searchAnyField: "البحث في جميع البيانات",
     advancedSearch: "البحث المتقدم والتواريخ",

@@ -1,7 +1,7 @@
 import express from "express";
 import bcrypt from "bcryptjs";
 import { v4 as uuidv4 } from "uuid";
-import { getDb } from "../db.js";
+import { getDb, loginTaken } from "../db.js";
 import { endUserSession, requireUserSession, startUserSession } from "../middleware/userSession.js";
 
 const router = express.Router();
@@ -9,23 +9,18 @@ const router = express.Router();
 router.post("/register", async (req, res) => {
   try {
     const db = getDb();
-    const { email, name, password } = req.body;
+    const { name, password } = req.body;
+    const email = typeof req.body.email === "string" ? req.body.email.trim() : "";
 
     // Validate input
     if (!email || !name || !password) {
       return res.status(400).json({ error: "Missing required fields" });
     }
 
-    // Check if user exists
-    const existingUser = db
-      .prepare("SELECT * FROM users WHERE email = ?")
-      .get(email);
-    if (existingUser) {
+    const hashedPassword = await bcrypt.hash(password, 10);
+    if (loginTaken(email)) {
       return res.status(409).json({ error: "User already exists" });
     }
-
-    // Hash password
-    const hashedPassword = await bcrypt.hash(password, 10);
     const userId = uuidv4();
     const now = new Date().toISOString();
 
@@ -48,15 +43,17 @@ router.post("/register", async (req, res) => {
 router.post("/login", async (req, res) => {
   try {
     const db = getDb();
-    const { email, password } = req.body;
+    const { password } = req.body;
+    const email = typeof req.body.email === "string" ? req.body.email.trim() : "";
 
     // Validate input
     if (!email || !password) {
       return res.status(400).json({ error: "Missing email or password" });
     }
 
-    // Find user
-    const user = db.prepare("SELECT * FROM users WHERE email = ?").get(email);
+    // Legacy accounts differing only by case must still use their exact spelling.
+    const matches = db.prepare("SELECT * FROM users WHERE login_key(email) = login_key(?)").all(email);
+    const user = matches.length === 1 ? matches[0] : matches.find(row => row.email === email);
     if (!user) {
       return res.status(401).json({ error: "Invalid credentials" });
     }

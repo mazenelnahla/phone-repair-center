@@ -1,7 +1,7 @@
 import express from "express";
 import bcrypt from "bcryptjs";
 import { randomUUID } from "node:crypto";
-import { getDb } from "../db.js";
+import { getDb, loginTaken } from "../db.js";
 
 export function getVenue() {
   return getDb().prepare("SELECT nameEn, nameAr, icon FROM venueSettings WHERE id = 1").get();
@@ -58,7 +58,7 @@ export function createSetupRouter(onVenueConfigured) {
       if (!hasAdmin()) {
         if (!passwordHash) return "Enter administrator credentials.";
         const login = username.trim();
-        if (db.prepare("SELECT 1 FROM users WHERE email = ?").get(login)) {
+        if (loginTaken(login)) {
           return "That username is already in use.";
         }
         const now = new Date().toISOString();

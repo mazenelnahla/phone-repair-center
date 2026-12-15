@@ -16,8 +16,16 @@ console.log(`Database location: ${dbPath} (Exists: ${isDbInitialized})`);
 export function getDb() {
   if (!db) {
     db = new Database(dbPath);
+    // SQLite's built-in NOCASE only handles ASCII.
+    db.function("login_key", { deterministic: true }, value => value.trim().toLowerCase());
   }
   return db;
+}
+
+export function loginTaken(email, exceptId = null) {
+  return !!getDb().prepare(
+    "SELECT 1 FROM users WHERE login_key(email) = login_key(?) AND id IS NOT ?"
+  ).get(email, exceptId);
 }
 
 export function checkIsDbInitialized() {

@@ -1,7 +1,7 @@
 import express from "express";
 import bcrypt from "bcryptjs";
 import { v4 as uuidv4 } from "uuid";
-import { getDb } from "../db.js";
+import { getDb, loginTaken } from "../db.js";
 import { requireAdmin, requireUserSession } from "../middleware/userSession.js";
 
 const router = express.Router();
@@ -21,18 +21,17 @@ router.get("/", requireAdmin, (req, res) => {
 router.post("/", requireAdmin, async (req, res) => {
   try {
     const db = getDb();
-    const { email, name, password, isAdmin } = req.body;
+    const { name, password, isAdmin } = req.body;
+    const email = typeof req.body.email === "string" ? req.body.email.trim() : "";
 
     if (!email || !name || !password) {
       return res.status(400).json({ error: "Missing required fields" });
     }
 
-    const existingUser = db.prepare("SELECT * FROM users WHERE email = ?").get(email);
-    if (existingUser) {
+    const hashedPassword = await bcrypt.hash(password, 10);
+    if (loginTaken(email)) {
       return res.status(409).json({ error: "This username or email is already in use" });
     }
-
-    const hashedPassword = await bcrypt.hash(password, 10);
     const userId = uuidv4();
     const now = new Date().toISOString();
     const adminVal = isAdmin ? 1 : 0;
@@ -59,22 +58,18 @@ router.put("/:id", requireUserSession, async (req, res) => {
   if (!admin && req.user.id !== req.params.id) return res.status(403).json({ error: "Administrator access is required." });
   try {
     const db = getDb();
-    const { name, email, isAdmin, password } = req.body;
+    const { name, isAdmin, password } = req.body;
+    const email = typeof req.body.email === "string" ? req.body.email.trim() : "";
     const nextRole = admin && typeof isAdmin === "boolean" ? Number(isAdmin) : null;
     const now = new Date().toISOString();
 
-    // Check duplicate email for other user
-    if (email) {
-      const existing = db
-        .prepare("SELECT * FROM users WHERE email = ? AND id != ?")
-        .get(email, req.params.id);
-      if (existing) {
-        return res.status(409).json({ error: "This username or email is already in use" });
-      }
+    if (!email) return res.status(400).json({ error: "Missing username or email" });
+    const hashedPassword = password?.trim() ? await bcrypt.hash(password, 10) : null;
+    if (loginTaken(email, req.params.id)) {
+      return res.status(409).json({ error: "This username or email is already in use" });
     }
 
-    if (password && password.trim() !== "") {
-      const hashedPassword = await bcrypt.hash(password, 10);
+    if (hashedPassword) {
       db.prepare(
         "UPDATE users SET name = ?, email = ?, isAdmin = COALESCE(?, isAdmin), password = ?, updatedAt = ? WHERE id = ?"
       ).run(name, email, nextRole, hashedPassword, now, req.params.id);

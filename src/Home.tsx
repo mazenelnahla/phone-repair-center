@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Timer, CheckCircle2, Wallet, AlertTriangle, Package } from "lucide-react";
+import { Plus, Timer, CheckCircle2, Wallet, AlertTriangle, Package } from "lucide-react";
 import { Link } from "react-router-dom";
 import StationGrid from "./components/StationGrid";
 import DataEntryDialog from "./components/Dialog/DataEntryDialog";
@@ -109,14 +109,14 @@ export default function HomePage() {
         </div>
 
         <div className="flex flex-wrap gap-2">
-          <Button asChild variant="outline">
+          <Button size="sm" asChild variant="outline">
             <Link to="/Parts">
               <Package className="h-4 w-4" aria-hidden="true" />
               {t("partsCatalog")}
             </Link>
           </Button>
-          <Button type="button" onClick={() => setDataEntryOpen(true)} aria-haspopup="dialog">
-            <span aria-hidden="true">+</span>
+          <Button size="sm" type="button" onClick={() => setDataEntryOpen(true)} aria-haspopup="dialog">
+            <Plus size={17} aria-hidden="true" />
             {t("addJob")}
           </Button>
         </div>
@@ -126,10 +126,10 @@ export default function HomePage() {
         {metrics.map(({ label, value, Icon, tone }) => (
           <div key={label} className="staff-dashboard-metric" data-tone={tone}>
             <dt>
-              <Icon size={17} aria-hidden="true" />
+              <Icon size={20} aria-hidden="true" />
               {label}
             </dt>
-            <dd>{value}</dd>
+            <dd><bdi dir="ltr">{value}</bdi></dd>
           </div>
         ))}
       </dl>

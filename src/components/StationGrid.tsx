@@ -1,5 +1,5 @@
 import React, { useRef, useState } from "react";
-import { Archive, ArchiveRestore, LayoutGrid, List, Wrench, Package, CheckCircle, MessageSquare } from "lucide-react";
+import { Archive, ArchiveRestore, LayoutGrid, List, Search, X, Wrench, Package, CheckCircle, MessageSquare } from "lucide-react";
 import { DataRecord, isActiveRepair, isOpenRepair } from "../DataHandle/storage";
 import CaseDetailsDialog from "./Dialog/CaseDetailsDialog";
 import DetailedSessionReceipt from "./Dialog/DetailedSessionReceipt";
@@ -44,7 +44,25 @@ export default function StationGrid({ sessions, onRefresh, onSaveOut, onArchiveC
   const activeSessions = sessions.filter(isActiveRepair);
   const archivedSessions = sessions.filter((session) => session.archivedAt && isOpenRepair(session));
 
-  const visibleSessions = showArchived ? archivedSessions : activeSessions;
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [searchText, setSearchText] = useState("");
+  const searchTrigger = useRef<HTMLButtonElement>(null);
+  const query = searchText.trim().toLowerCase();
+  const visibleSessions = showArchived ? archivedSessions : !query ? activeSessions :
+    activeSessions.filter(ticket => [
+      `#${ticket.id}`,
+      [ticket.stationType, ticket.stationName].filter(Boolean).join(" "),
+      ticket.CustomerName || ticket.customerName,
+      ticket.CustomerPhoneNumber || ticket.customerPhone,
+      ticket.DoneBy || ticket.staffMember,
+      ticket.issue,
+    ].some(value => value?.toLowerCase().includes(query)));
+
+  function closeSearch() {
+    setSearchText("");
+    setSearchOpen(false);
+    searchTrigger.current?.focus();
+  }
 
   function setTicketLayout(nextView: "list" | "grid") {
     setView(nextView);
@@ -52,6 +70,10 @@ export default function StationGrid({ sessions, onRefresh, onSaveOut, onArchiveC
   }
 
   function changeView(archived: boolean) {
+    if (archived) {
+      setSearchOpen(false);
+      setSearchText("");
+    }
     setShowArchived(archived);
     setArchiveError(false);
   }
@@ -78,56 +100,73 @@ export default function StationGrid({ sessions, onRefresh, onSaveOut, onArchiveC
   }
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between bg-slate-900/90 p-4 rounded-2xl border border-slate-500/20 shadow-lg gap-4">
-        <div className="flex items-center gap-3">
-          <div className="p-2.5 rounded-xl bg-slate-500/20 text-slate-400 border border-slate-500/30">
-            <Wrench className="w-6 h-6 animate-pulse" />
-          </div>
-          <div>
-            <h3 className="text-base font-extrabold text-white light:text-slate-900 flex items-center gap-2">
-              {t(showArchived ? "archivedTickets" : "currentDevices")}
-              <span className="text-xs bg-slate-500/20 light:bg-slate-100 text-slate-300 light:text-slate-800 font-bold px-2.5 py-0.5 rounded-full border border-slate-500/30 light:border-slate-300">
-                {showArchived ? archivedSessions.length : activeSessions.length}
-              </span>
-            </h3>
-            <p className="text-xs text-slate-400 light:text-slate-500">
-              {t(showArchived ? "archivedTicketsSub" : "activeSessionsSub")}
-            </p>
-          </div>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2 text-xs font-bold">
+    <section className="ticket-panel" aria-label={t(showArchived ? "archivedTickets" : "currentDevices")}>
+      <div className="ticket-toolbar">
+        <div className="flex gap-4">
           {([false, true] as const).map((archived) => (
             <button
               key={String(archived)}
               type="button"
               aria-pressed={showArchived === archived}
               onClick={() => changeView(archived)}
-              className="inline-flex items-center gap-1.5 rounded-lg border app-shell-divider px-3 py-2 text-[var(--shell-text-secondary)] hover:bg-[var(--shell-hover)] aria-pressed:bg-[var(--shell-active-bg)] aria-pressed:text-[var(--shell-active-text)]"
+              className="ticket-tab"
             >
-              {archived && <Archive className="h-4 w-4" aria-hidden="true" />}
               {t(archived ? "archivedTickets" : "currentDevices")}
-              {archived && <span>({archivedSessions.length})</span>}
+              <span>{archived ? archivedSessions.length : activeSessions.length}</span>
             </button>
           ))}
-          <div role="group" aria-label={t("ticketLayout")} className="inline-flex rounded-lg border app-shell-divider p-0.5">
-            {([
-              { mode: "list", label: "ticketListView", Icon: List },
-              { mode: "grid", label: "ticketGridView", Icon: LayoutGrid },
-            ] as const).map(({ mode, label, Icon }) => (
-              <button
-                key={mode}
-                type="button"
-                aria-pressed={view === mode}
-                onClick={() => setTicketLayout(mode)}
-                className="inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-[var(--shell-text-secondary)] hover:bg-[var(--shell-hover)] aria-pressed:bg-[var(--shell-active-bg)] aria-pressed:text-[var(--shell-active-text)]"
-              >
-                <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-                {t(label)}
-              </button>
-            ))}
+        </div>
+        {!showArchived && (
+          <div className="ms-auto flex min-w-0 items-center rounded border app-shell-divider focus-within:border-[var(--shell-active-accent)]">
+            {searchOpen && (
+              <input
+                autoFocus
+                type="text"
+                role="searchbox"
+                inputMode="search"
+                aria-label={t("searchTickets")}
+                placeholder={t("searchTickets")}
+                value={searchText}
+                onChange={event => setSearchText(event.target.value)}
+                onKeyDown={event => {
+                  if (event.key === "Escape") {
+                    event.preventDefault();
+                    closeSearch();
+                  }
+                }}
+                className="app-shell-bare-input rounded w-52 min-w-0 bg-transparent ps-3 text-sm font-normal text-[var(--shell-text)] outline-none"
+              />
+            )}
+            <button
+              ref={searchTrigger}
+              type="button"
+              aria-expanded={searchOpen}
+              aria-label={t(searchOpen ? "closeTicketSearch" : "searchTickets")}
+              title={t(searchOpen ? "closeTicketSearch" : "searchTickets")}
+              onClick={() => searchOpen ? closeSearch() : setSearchOpen(true)}
+              className="grid h-8 w-8 shrink-0 place-items-center rounded text-[var(--shell-text-secondary)] hover:bg-[var(--shell-hover)]"
+            >
+              {searchOpen ? <X size={16} aria-hidden="true" /> : <Search size={16} aria-hidden="true" />}
+            </button>
           </div>
+        )}
+        <div role="group" aria-label={t("ticketLayout")} className="inline-flex rounded-lg border app-shell-divider p-0.5">
+          {([
+            { mode: "list", label: "ticketListView", Icon: List },
+            { mode: "grid", label: "ticketGridView", Icon: LayoutGrid },
+          ] as const).map(({ mode, label, Icon }) => (
+            <button
+              key={mode}
+              type="button"
+              title={t(label)}
+              aria-pressed={view === mode}
+              onClick={() => setTicketLayout(mode)}
+              className="inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-[var(--shell-text-secondary)] hover:bg-[var(--shell-hover)] aria-pressed:bg-[var(--shell-active-bg)] aria-pressed:text-[var(--shell-active-text)]"
+            >
+              <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span className="sr-only sm:not-sr-only">{t(label)}</span>
+            </button>
+          ))}
         </div>
       </div>
 
@@ -137,8 +176,12 @@ export default function StationGrid({ sessions, onRefresh, onSaveOut, onArchiveC
         </p>
       )}
 
-      {visibleSessions.length === 0 ? (
-        <div className="empty-station-card text-center py-10 rounded-2xl border border-white/10 dark:bg-slate-900/40 light:bg-white light:border-slate-300 light:shadow-md shadow-xs">
+      {query && visibleSessions.length === 0 ? (
+        <p role="status" className="px-4 py-12 text-center text-sm text-[var(--shell-text-secondary)]">
+          {t("noMatchingTickets")}
+        </p>
+      ) : visibleSessions.length === 0 ? (
+        <div className="text-center py-14 px-4">
           <Wrench className="w-12 h-12 text-slate-500 light:text-slate-600 mx-auto mb-2 opacity-90" />
           <p className="text-sm font-extrabold text-slate-200 light:text-slate-900">{t(showArchived ? "noArchivedTickets" : "noActiveStations")}</p>
           {!showArchived && <p className="text-xs text-slate-400 light:text-slate-600 mt-1">{t("startNewSessionPrompt")}</p>}
@@ -147,8 +190,8 @@ export default function StationGrid({ sessions, onRefresh, onSaveOut, onArchiveC
         <ul
           role="list"
           className={isGrid
-            ? "grid grid-cols-[repeat(auto-fill,minmax(min(100%,260px),1fr))] gap-4"
-            : "divide-y divide-white/10 rounded-2xl border app-shell-divider bg-slate-900 light:divide-slate-200 light:bg-white"}
+            ? "grid grid-cols-[repeat(auto-fill,minmax(min(100%,260px),1fr))] gap-4 p-4"
+            : "divide-y divide-white/10 light:divide-slate-200"}
         >
           {visibleSessions.map((session) => (
             <li
@@ -160,11 +203,11 @@ export default function StationGrid({ sessions, onRefresh, onSaveOut, onArchiveC
               }}
               className={isGrid
                 ? "flex min-w-0 cursor-pointer flex-col justify-between gap-3 rounded-2xl border app-shell-divider bg-slate-900 px-4 py-3 light:bg-white"
-                : "flex cursor-pointer flex-wrap items-center gap-x-5 gap-y-3 px-4 py-3"}
+                : "flex cursor-pointer flex-wrap items-center gap-x-5 gap-y-3 px-5 py-4 hover:bg-[var(--shell-hover)]"}
             >
               <div className={isGrid
                 ? "min-w-0 space-y-2"
-                : "flex min-w-0 flex-[1_1_28rem] flex-wrap items-start gap-x-5 gap-y-2"}>
+                : "ticket-details"}>
                 <div className="flex min-w-0 flex-[1_1_10rem] items-start gap-2">
                   <span className="shrink-0 rounded-md bg-slate-800 px-2 py-1 text-xs font-bold text-white light:bg-slate-100 light:text-slate-900">
                     #{session.id}
@@ -176,7 +219,7 @@ export default function StationGrid({ sessions, onRefresh, onSaveOut, onArchiveC
                         aria-haspopup="dialog"
                         aria-label={`${t("caseDetails")} #${session.id}`}
                         onClick={() => setDetailsId(session.id)}
-                        className="text-start underline decoration-[var(--shell-active-accent)] underline-offset-2 hover:text-[var(--shell-active-text)]"
+                        className="text-start hover:underline underline-offset-2 hover:text-[var(--shell-active-text)]"
                       >
                         {[session.stationType, session.stationName].filter(Boolean).join(" ") || `#${session.id}`}
                       </button>
@@ -193,7 +236,7 @@ export default function StationGrid({ sessions, onRefresh, onSaveOut, onArchiveC
 
                 <div className="min-w-0 flex-[1_1_9rem] space-y-1 break-words text-xs text-slate-400 light:text-slate-600">
                   <p>{t("cardCustomerLabel")} <strong className="text-white light:text-slate-900">{session.CustomerName}</strong></p>
-                  <p>{t("cardShiftStaffLabel")} <strong className="text-blue-400 light:text-blue-700">{session.DoneBy || "Employee"}</strong></p>
+                  <p>{t("cardShiftStaffLabel")} <strong className="text-[var(--shell-text-secondary)]">{session.DoneBy || "Employee"}</strong></p>
                 </div>
 
                 {session.issue && (
@@ -206,7 +249,7 @@ export default function StationGrid({ sessions, onRefresh, onSaveOut, onArchiveC
 
               <div className={isGrid
                 ? "flex flex-wrap items-center gap-2 border-t app-shell-divider pt-3"
-                : "flex max-w-full flex-wrap items-center gap-2"}>
+                : "flex max-w-full flex-wrap items-center gap-2 ms-auto"}>
                 {!showArchived && (
                   <>
                     {isAdmin && <button
@@ -331,6 +374,6 @@ export default function StationGrid({ sessions, onRefresh, onSaveOut, onArchiveC
           }}
         />
       )}
-    </div>
+    </section>
   );
 }
